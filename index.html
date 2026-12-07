@@ -857,17 +857,27 @@ function drawServicioFicha(doc, r, x, y, w, h){
   const bottomLimit=y+h-2.5;
   const stepY=(bottomLimit-firstLineY)/(numLines-1);
 
-  const fontCandidates=[
-    {sz:8.0, chars:86},
-    {sz:7.2, chars:96},
-    {sz:6.4, chars:108},
-    {sz:5.7, chars:122}
-  ];
-  let chosen=fontCandidates[fontCandidates.length-1];
+  const fontSizes=[8.0, 7.2, 6.4, 5.7];
+  const maxTextW=innerW-1.6;
+  let chosenSz=fontSizes[fontSizes.length-1];
   let textLines=[];
-  for(const cand of fontCandidates){
-    const lns=buildNotaBodyLines(r, cand.chars);
-    chosen=cand;
+  for(const sz of fontSizes){
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(sz);
+    const paras=[String(r.actuacion||'')];
+    const fils=r.filiados||[];
+    if(fils.length){
+      fils.forEach((p,idx)=>paras.push(formatFiliadoTexto(p,idx)));
+    }
+    const lns=[];
+    for(const p of paras){
+      for(const sub of p.split(/\r?\n/)){
+        const trimmed=sub.trim();
+        if(!trimmed)continue;
+        lns.push(...doc.splitTextToSize(trimmed, maxTextW));
+      }
+    }
+    chosenSz=sz;
     textLines=lns;
     if(lns.length<=numLines)break;
   }
@@ -875,7 +885,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.32);
   doc.setFont('helvetica','normal');
-  doc.setFontSize(chosen.sz);
+  doc.setFontSize(chosenSz);
   doc.setTextColor(15, 23, 42);
 
   for(let i=0;i<numLines;i++){
