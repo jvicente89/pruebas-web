@@ -214,7 +214,7 @@ td.nw{white-space:nowrap}
   margin-top:8px;
   flex-wrap:wrap;
 }
-.ns-colabora{font-size:10px;margin:2px 0 0 4px;text-align:left}
+.ns-colabora{font-size:10px;margin:2px 0 0 4px;text-align:left;display:flex;align-items:flex-end;gap:4px}.ns-colabora-val{min-width:180px!important;text-align:left!important;flex:0 1 260px}
 .ns-gray-bar{
   height:13px;
   background:#808080;
@@ -329,8 +329,9 @@ td.nw{white-space:nowrap}
       <label>Indicativos (mínimo 2)</label>
       <div id="inds"></div>
       <button type="button" class="sm" id="addInd" style="margin-top:6px">+ Añadir indicativo</button>
-      <label for="colabora">Colabora (opcional)</label>
-      <select id="colabora"><option value="">-- Sin colaboración --</option><option>7-40</option><option>7-50</option><option>7-51</option><option>7-52</option><option>Malva 50</option><option>SVB</option><option>SAMU</option><option>CNP</option><option>Bomberos</option></select>
+      <label>Colabora (opcional, puedes añadir varios)</label>
+      <div id="colaboras"></div>
+      <button type="button" class="sm" id="addColabora" style="margin-top:6px">+ Añadir colaboración</button>
 
       <label for="calle">Calle de Valencia</label>
       <div class="row">
@@ -579,6 +580,10 @@ const IND_DAY_KEY='ultimoIndicativosDia';
 function rememberInds(){try{localStorage.setItem(IND_DAY_KEY,JSON.stringify({fecha:$('fecha').value||today(),values:getInds()}))}catch(e){}}
 function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];if(!vals[0])vals[0]='814119';const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
 const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
+const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','SAMU','CNP','Bomberos'];
+function addColabora(v=''){const w=document.createElement('div');w.className='row';w.style.marginBottom='6px';w.innerHTML=`<select class="colabsel"><option value="">-- Seleccionar colaboración --</option>${COLAB_OPTIONS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select><button type="button" class="fit sm dan">Quitar</button>`;w.querySelector('button').onclick=()=>w.remove();$('colaboras').appendChild(w)}
+function getColabora(){return [...$('colaboras').querySelectorAll('.colabsel')].map(x=>x.value).filter(Boolean)}
+function setColabora(v){$('colaboras').innerHTML='';(Array.isArray(v)?v:(v?[v]:[])).forEach(x=>addColabora(x));}
 function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};setInds(saved&&saved.fecha===($('fecha').value||today())?saved.values:['814119','']);}
 $('inds').addEventListener('change',rememberInds);$('inds').addEventListener('input',rememberInds);
 $('fecha').addEventListener('change',()=>loadIndsForDate());
@@ -734,7 +739,7 @@ $('demoFiliado').onclick=()=>{
 function resetForm(keepDate){
   editId=null;$('edit').style.display='none';$('save').textContent='Guardar actuación';
   if(!keepDate)$('fecha').value=today();
-  setUnidad('7-40');loadIndsForDate();$('colabora').value='';$('calle').value='';$('calleSel').value='';$('portal').value='';
+  setUnidad('7-40');loadIndsForDate();setColabora([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
   $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
   setFiliados([]);setVehiculos([]);
 }
@@ -744,7 +749,7 @@ $('f').addEventListener('submit',async e=>{
   const inds=getInds();
   const calle=$('calle').value.trim(),portal=$('portal').value.trim();
   const r={id:editId||('r'+Date.now()),fechaISO:$('fecha').value,unidad:getUnidad(),indicativos:inds,calle,portal,
-    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||nowHM(),colabora:$('colabora').value,sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),filiados:getFiliados(),vehiculos:getVehiculos(),ts:Date.now()};
+    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||nowHM(),colabora:getColabora(),sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),filiados:getFiliados(),vehiculos:getVehiculos(),ts:Date.now()};
   if(editId){recs=recs.map(x=>x.id===editId?r:x);toast('Actuación actualizada')}else{recs.push(r);toast('Actuación guardada')}
   await persist();resetForm(true);render();
 });
@@ -753,11 +758,12 @@ $('cancelEdit').onclick=()=>resetForm(true);
 $('hoy').onclick=()=>$('fecha').value=today();
 document.querySelectorAll('[data-now]').forEach(b=>b.onclick=()=>$(b.dataset.now).value=nowHM());
 $('addInd').onclick=()=>addInd('');
+$('addColabora').onclick=()=>addColabora('');
 $('actSel').onchange=e=>{if(e.target.value)$('act').value=e.target.value};
 
 function edit(id){
   const r=recs.find(x=>x.id===id);if(!r)return;
-  editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);$('colabora').value=r.colabora||'';
+  editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);setColabora(r.colabora||[]);
   $('calle').value=r.calle;$('portal').value=r.portal||'';$('hi').value=r.hi;$('hf').value=r.hf==='--:--'?'':r.hf;
   $('sire').value=r.sire==='-'?'':r.sire;$('act').value=r.actuacion;$('actSel').value='';
   setFiliados(r.filiados||[]);setVehiculos(r.vehiculos||[]);
@@ -915,19 +921,19 @@ function openFichaPreview(){
             <div class="ns-title">NOTA DE SERVICIO</div>
             <div class="ns-unidad-row">
               <span>SIRE:</span>
-              <span class="ns-line-val" style="min-width:95px">${esc(sireStr)}</span>
+              <span class="ns-line-val" style="min-width:48px">${esc(sireStr)}</span>
             </div>
           </div>
           <img class="ns-right-logo" src="${LOGO_VLC_RIGHT}" alt="València">
         </div>
 
         <div class="ns-row-meta">
-          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val" style="min-width:58px">${esc(r.unidad)}</span></div>
+          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val" style="min-width:34px">${esc(r.unidad)}</span></div>
           <div class="ns-line-field"><span>Turno:</span><span class="ns-line-val" style="min-width:44px">NOCHE</span></div>
-          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:92px">${esc(polStr)}</span></div>
+          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:65px">${esc(polStr)}</span></div>
           <div class="ns-line-field"><span>Dia:</span><span class="ns-line-val" style="min-width:68px">${esc(fES(r.fechaISO))}</span></div>
         </div>
-        ${r.colabora?`<div class="ns-colabora"><b>Colabora:</b> ${esc(r.colabora)}</div>`:''}
+        ${(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length?`<div class="ns-colabora"><b>Colabora:</b><span class="ns-line-val ns-colabora-val">${esc((Array.isArray(r.colabora)?r.colabora:[r.colabora]).join(' / '))}</span></div>`:''}
 
         <div class="ns-gray-bar"></div>
 
@@ -984,7 +990,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.setFontSize(9.5);
   const uStartX=centerX-16;
   const uLineX1=uStartX+12.5;
-  const uLineX2=right-16;
+  const uLineX2=uLineX1+30;
   doc.text('SIRE:', uStartX, y+14.2);
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.3);
@@ -1003,7 +1009,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
 
   // Indicativo (7-40, 7-50, etc.)
   doc.text('Indicativo:', left, row2Y);
-  const indL1=left+14.8, indL2=left+33.5;
+  const indL1=left+14.8, indL2=left+27.5;
   doc.line(indL1, row2Y+0.5, indL2, row2Y+0.5);
   if(r.unidad){
     doc.text(doc.splitTextToSize(String(r.unidad), indL2-indL1-1)[0], (indL1+indL2)/2, row2Y-0.3, {align:'center'});
@@ -1019,7 +1025,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   // Pol (Indicativos policiales)
   const polX=turL2+2.5;
   doc.text('Pol:', polX, row2Y);
-  const polL1=polX+6.2, polL2=right-30.5;
+  const polL1=polX+6.2, polL2=right-48;
   doc.line(polL1, row2Y+0.5, polL2, row2Y+0.5);
   const polTxt=(r.indicativos||[]).join(' / ');
   if(polTxt){
@@ -1029,17 +1035,19 @@ function drawServicioFicha(doc, r, x, y, w, h){
   }
 
   // Colabora debajo de Pol (si procede)
-  if(r.colabora){doc.setFontSize(7.5);doc.text('Colabora: '+String(r.colabora),polX,row2Y+3.7);doc.setFontSize(8.5)}
+  const colabList=Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[]);
+  if(colabList.length){doc.setFontSize(7.5);doc.text('Colabora:',polX,row2Y+4.2);doc.setLineWidth(0.25);doc.line(polX+12,row2Y+4.5,polL2,row2Y+4.5);doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(colabList.join(' / '),Math.max(8,polL2-polX-13))[0],polX+12.5,row2Y+4.0);doc.setFontSize(8.5)}
 
   // Dia
-  const diaX=polL2+2.2;
+  const diaX=right-43;
   doc.text('Dia:', diaX, row2Y);
   const diaL1=diaX+6.2, diaL2=right;
   doc.line(diaL1, row2Y+0.5, diaL2, row2Y+0.5);
   doc.text(fES(r.fechaISO), (diaL1+diaL2)/2, row2Y-0.3, {align:'center'});
 
   // 4. Barra horizontal gris oscura con borde negro
-  const barY=y+(r.colabora?27.8:23.8);
+  const hasColab=(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length>0;
+  const barY=y+(hasColab?28.8:23.8);
   const barH=3.6;
   doc.setFillColor(128, 128, 128);
   doc.setDrawColor(35, 35, 35);
@@ -1047,7 +1055,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.rect(left, barY, innerW, barH, 'FD');
 
   // 5. Línea de lugar y horas: Calle | Hora Inicio | Hora Fin
-  const row3Y=y+(r.colabora?37.2:33.2);
+  const row3Y=y+(hasColab?38.2:33.2);
   doc.setFont('helvetica','normal');
   doc.setFontSize(8.2);
   doc.setTextColor(0, 0, 0);
@@ -1080,7 +1088,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   }
 
   // 6. Casillas: [ ] Comunicado a POLO   |   Genera Horas Extras: SI [ ]
-  const row4Y=y+39.4;
+  const row4Y=y+(colabList.length?44.0:39.4);
   const chkSize=2.7;
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.3);
@@ -1095,7 +1103,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
 
   // 7. 10 líneas horizontales pautadas para escribir la actuación y filiados
   const numLines=10;
-  const firstLineY=y+46.2;
+  const firstLineY=y+(colabList.length?50.8:46.2);
   const bottomLimit=y+h-2.5;
   const stepY=(bottomLimit-firstLineY)/(numLines-1);
 
