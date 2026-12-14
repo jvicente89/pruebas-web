@@ -214,7 +214,7 @@ td.nw{white-space:nowrap}
   margin-top:8px;
   flex-wrap:wrap;
 }
-.ns-colabora{font-size:10px;margin:2px 0 0 4px;text-align:left;display:flex;align-items:flex-end;gap:4px}.ns-colabora-val{min-width:180px!important;text-align:left!important;flex:0 1 260px}
+.ns-colabora{font-size:10px;margin:2px 0 0 4px;text-align:left;display:flex;align-items:flex-end;gap:4px}.ns-colabora-val{min-width:180px!important;text-align:left!important;flex:1 1 auto}
 .ns-gray-bar{
   height:13px;
   background:#808080;
@@ -921,17 +921,17 @@ function openFichaPreview(){
             <div class="ns-title">NOTA DE SERVICIO</div>
             <div class="ns-unidad-row">
               <span>SIRE:</span>
-              <span class="ns-line-val" style="min-width:48px">${esc(sireStr)}</span>
+              <span class="ns-line-val" style="min-width:30px;max-width:30px">${esc(sireStr)}</span>
             </div>
           </div>
           <img class="ns-right-logo" src="${LOGO_VLC_RIGHT}" alt="València">
         </div>
 
         <div class="ns-row-meta">
-          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val" style="min-width:34px">${esc(r.unidad)}</span></div>
+          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val" style="min-width:22px">${esc(r.unidad)}</span></div>
           <div class="ns-line-field"><span>Turno:</span><span class="ns-line-val" style="min-width:44px">NOCHE</span></div>
-          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:65px">${esc(polStr)}</span></div>
-          <div class="ns-line-field"><span>Dia:</span><span class="ns-line-val" style="min-width:68px">${esc(fES(r.fechaISO))}</span></div>
+          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:95px">${esc(polStr)}</span></div>
+          <div class="ns-line-field"><span>Dia:</span><span class="ns-line-val" style="min-width:46px">${esc(fEScorta(r.fechaISO))}</span></div>
         </div>
         ${(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length?`<div class="ns-colabora"><b>Colabora:</b><span class="ns-line-val ns-colabora-val">${esc((Array.isArray(r.colabora)?r.colabora:[r.colabora]).join(' / '))}</span></div>`:''}
 
@@ -990,14 +990,14 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.setFontSize(9.5);
   const uStartX=centerX-16;
   const uLineX1=uStartX+12.5;
-  const uLineX2=uLineX1+30;
+  const uLineX2=uLineX1+19;
   doc.text('SIRE:', uStartX, y+14.2);
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.3);
   doc.line(uLineX1, y+14.7, uLineX2, y+14.7);
   if(sireVal){
     doc.setFont('helvetica','normal');
-    doc.setFontSize(9.5);
+    doc.setFontSize(8.5);
     doc.text(doc.splitTextToSize(sireVal, uLineX2-uLineX1-1)[0], (uLineX1+uLineX2)/2, y+13.8, {align:'center'});
   }
 
@@ -1025,25 +1025,35 @@ function drawServicioFicha(doc, r, x, y, w, h){
   // Pol (Indicativos policiales)
   const polX=turL2+2.5;
   doc.text('Pol:', polX, row2Y);
-  const polL1=polX+6.2, polL2=right-48;
+  const diaX=right-24;
+  const polL1=polX+6.2, polL2=diaX-2.5;
   doc.line(polL1, row2Y+0.5, polL2, row2Y+0.5);
   const polTxt=(r.indicativos||[]).join(' / ');
   if(polTxt){
-    doc.setFontSize(8);
-    doc.text(doc.splitTextToSize(polTxt, polL2-polL1-1)[0], (polL1+polL2)/2, row2Y-0.3, {align:'center'});
+    let fs=8;
+    doc.setFont('helvetica','normal');
+    while(fs>5.2){doc.setFontSize(fs);if(doc.getTextWidth(polTxt)<=polL2-polL1-1)break;fs-=0.25;}
+    doc.text(polTxt, (polL1+polL2)/2, row2Y-0.3, {align:'center'});
     doc.setFontSize(8.5);
   }
 
-  // Colabora debajo de Pol (si procede)
+  // Colabora debajo de Pol: se ajusta el tamaño para incluir TODOS los colaboradores.
   const colabList=Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[]);
-  if(colabList.length){doc.setFontSize(7.5);doc.text('Colabora:',polX,row2Y+4.2);doc.setLineWidth(0.25);doc.line(polX+12,row2Y+4.5,polL2,row2Y+4.5);doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(colabList.join(' / '),Math.max(8,polL2-polX-13))[0],polX+12.5,row2Y+4.0);doc.setFontSize(8.5)}
+  if(colabList.length){
+    const colabTxt=colabList.join(' / '), colabStart=polX+12.5, colabEnd=polL2;
+    doc.setFontSize(7.5);doc.text('Colabora:',polX,row2Y+4.2);doc.setLineWidth(0.25);doc.line(colabStart-0.5,row2Y+4.5,colabEnd,row2Y+4.5);
+    let cfs=7.2;doc.setFont('helvetica','normal');
+    while(cfs>4.8){doc.setFontSize(cfs);if(doc.getTextWidth(colabTxt)<=colabEnd-colabStart-1)break;cfs-=0.2;}
+    doc.text(colabTxt,colabStart,row2Y+4.0);doc.setFontSize(8.5);
+  }
 
-  // Dia
-  const diaX=right-43;
+  // Día en formato compacto para dejar más espacio a Pol.
   doc.text('Dia:', diaX, row2Y);
-  const diaL1=diaX+6.2, diaL2=right;
+  const diaL1=diaX+5.5, diaL2=right;
   doc.line(diaL1, row2Y+0.5, diaL2, row2Y+0.5);
-  doc.text(fES(r.fechaISO), (diaL1+diaL2)/2, row2Y-0.3, {align:'center'});
+  doc.setFontSize(7.5);
+  doc.text(fEScorta(r.fechaISO), (diaL1+diaL2)/2, row2Y-0.3, {align:'center'});
+  doc.setFontSize(8.5);
 
   // 4. Barra horizontal gris oscura con borde negro
   const hasColab=(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length>0;
