@@ -214,6 +214,7 @@ td.nw{white-space:nowrap}
   margin-top:8px;
   flex-wrap:wrap;
 }
+.ns-colabora{font-size:10px;margin:2px 0 0 4px;text-align:left}
 .ns-gray-bar{
   height:13px;
   background:#808080;
@@ -328,6 +329,8 @@ td.nw{white-space:nowrap}
       <label>Indicativos (mínimo 2)</label>
       <div id="inds"></div>
       <button type="button" class="sm" id="addInd" style="margin-top:6px">+ Añadir indicativo</button>
+      <label for="colabora">Colabora (opcional)</label>
+      <select id="colabora"><option value="">-- Sin colaboración --</option><option>7-40</option><option>7-50</option><option>7-51</option><option>7-52</option><option>Malva 50</option><option>SVB</option><option>SAMU</option><option>CNP</option><option>Bomberos</option></select>
 
       <label for="calle">Calle de Valencia</label>
       <div class="row">
@@ -572,8 +575,13 @@ function addInd(v=''){
   if($('inds').children.length>=2){const b=document.createElement('button');b.type='button';b.className='fit sm dan';b.textContent='Quitar';b.onclick=()=>w.remove();w.firstChild.appendChild(b)}
   $('inds').appendChild(w);
 }
-function setInds(list){$('inds').innerHTML='';const n=Math.max(2,list.length);for(let k=0;k<n;k++)addInd(list[k]||'')}
+const IND_DAY_KEY='ultimoIndicativosDia';
+function rememberInds(){try{localStorage.setItem(IND_DAY_KEY,JSON.stringify({fecha:$('fecha').value||today(),values:getInds()}))}catch(e){}}
+function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];if(!vals[0])vals[0]='814119';const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
 const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
+function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};setInds(saved&&saved.fecha===($('fecha').value||today())?saved.values:['814119','']);}
+$('inds').addEventListener('change',rememberInds);$('inds').addEventListener('input',rememberInds);
+$('fecha').addEventListener('change',()=>loadIndsForDate());
 
 /* Personas filiadas */
 const ROLES_FILIADO=["Reclamante","Propietario","Arrendatario","Implicado","Perjudicado","Conductor","Responsable","Trabajador","Testigo","Familiar","Víctima","Agresor","Pareja"];
@@ -726,7 +734,7 @@ $('demoFiliado').onclick=()=>{
 function resetForm(keepDate){
   editId=null;$('edit').style.display='none';$('save').textContent='Guardar actuación';
   if(!keepDate)$('fecha').value=today();
-  setUnidad('7-40');setInds([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
+  setUnidad('7-40');loadIndsForDate();$('colabora').value='';$('calle').value='';$('calleSel').value='';$('portal').value='';
   $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
   setFiliados([]);setVehiculos([]);
 }
@@ -736,7 +744,7 @@ $('f').addEventListener('submit',async e=>{
   const inds=getInds();
   const calle=$('calle').value.trim(),portal=$('portal').value.trim();
   const r={id:editId||('r'+Date.now()),fechaISO:$('fecha').value,unidad:getUnidad(),indicativos:inds,calle,portal,
-    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||'--:--',sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),filiados:getFiliados(),vehiculos:getVehiculos(),ts:Date.now()};
+    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||nowHM(),colabora:$('colabora').value,sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),filiados:getFiliados(),vehiculos:getVehiculos(),ts:Date.now()};
   if(editId){recs=recs.map(x=>x.id===editId?r:x);toast('Actuación actualizada')}else{recs.push(r);toast('Actuación guardada')}
   await persist();resetForm(true);render();
 });
@@ -749,7 +757,7 @@ $('actSel').onchange=e=>{if(e.target.value)$('act').value=e.target.value};
 
 function edit(id){
   const r=recs.find(x=>x.id===id);if(!r)return;
-  editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);
+  editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);$('colabora').value=r.colabora||'';
   $('calle').value=r.calle;$('portal').value=r.portal||'';$('hi').value=r.hi;$('hf').value=r.hf==='--:--'?'':r.hf;
   $('sire').value=r.sire==='-'?'':r.sire;$('act').value=r.actuacion;$('actSel').value='';
   setFiliados(r.filiados||[]);setVehiculos(r.vehiculos||[]);
@@ -919,6 +927,7 @@ function openFichaPreview(){
           <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:92px">${esc(polStr)}</span></div>
           <div class="ns-line-field"><span>Dia:</span><span class="ns-line-val" style="min-width:68px">${esc(fES(r.fechaISO))}</span></div>
         </div>
+        ${r.colabora?`<div class="ns-colabora"><b>Colabora:</b> ${esc(r.colabora)}</div>`:''}
 
         <div class="ns-gray-bar"></div>
 
@@ -1019,6 +1028,9 @@ function drawServicioFicha(doc, r, x, y, w, h){
     doc.setFontSize(8.5);
   }
 
+  // Colabora debajo de Pol (si procede)
+  if(r.colabora){doc.setFontSize(7.5);doc.text('Colabora: '+String(r.colabora),polX,row2Y+3.7);doc.setFontSize(8.5)}
+
   // Dia
   const diaX=polL2+2.2;
   doc.text('Dia:', diaX, row2Y);
@@ -1027,7 +1039,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.text(fES(r.fechaISO), (diaL1+diaL2)/2, row2Y-0.3, {align:'center'});
 
   // 4. Barra horizontal gris oscura con borde negro
-  const barY=y+23.8;
+  const barY=y+(r.colabora?27.8:23.8);
   const barH=3.6;
   doc.setFillColor(128, 128, 128);
   doc.setDrawColor(35, 35, 35);
@@ -1035,7 +1047,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.rect(left, barY, innerW, barH, 'FD');
 
   // 5. Línea de lugar y horas: Calle | Hora Inicio | Hora Fin
-  const row3Y=y+33.2;
+  const row3Y=y+(r.colabora?37.2:33.2);
   doc.setFont('helvetica','normal');
   doc.setFontSize(8.2);
   doc.setTextColor(0, 0, 0);
