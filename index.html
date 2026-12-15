@@ -285,7 +285,20 @@ td.nw{white-space:nowrap}
 }
 /* ===== Impresión directa en A5 (2 notas idénticas por hoja) ===== */
 #printRoot{display:none}
-.print-page{position:relative;width:148mm;height:209.6mm;overflow:hidden;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif}
+.print-page{
+  position:relative;
+  box-sizing:border-box;
+  width:148mm;
+  height:210mm;
+  min-height:210mm;
+  max-height:210mm;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  background:#fff;
+  color:#000;
+  font-family:Arial,Helvetica,sans-serif;
+}
 .pn{position:absolute}
 .pt{position:absolute;white-space:nowrap;color:#000;font-family:Arial,Helvetica,sans-serif}
 .pf{position:absolute;box-sizing:border-box;border-bottom:0.3mm solid #000;overflow:hidden;white-space:nowrap;color:#000;font-family:Arial,Helvetica,sans-serif}
@@ -294,12 +307,45 @@ td.nw{white-space:nowrap}
 .pr{position:absolute;box-sizing:border-box;border-bottom:0.32mm solid #000;display:flex;align-items:flex-end;padding:0 0 0.2mm 0.8mm;font-size:8pt;line-height:1;color:#0f172a;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
 .pr span{white-space:nowrap;overflow:hidden}
 .pcut{position:absolute;left:5mm;width:138mm;border-top:0.35mm dashed #000}
-@page{size:A5 portrait;margin:0}
+/* Solicita A5 real al diálogo de impresión de Chrome: sin márgenes ni escalado CSS */
+@page{
+  size:148mm 210mm;
+  margin:0;
+}
 @media print{
-  html,body{margin:0!important;padding:0!important;background:#fff!important;width:148mm}
+  html,body{
+    display:block!important;
+    box-sizing:border-box!important;
+    margin:0!important;
+    padding:0!important;
+    width:148mm!important;
+    min-width:148mm!important;
+    max-width:148mm!important;
+    background:#fff!important;
+  }
   body>*:not(#printRoot){display:none!important}
-  #printRoot{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .print-page{page-break-after:always;break-after:page}
+  #printRoot{
+    display:block!important;
+    width:148mm!important;
+    margin:0!important;
+    padding:0!important;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+  .print-page{
+    display:block!important;
+    position:relative!important;
+    box-sizing:border-box!important;
+    width:148mm!important;
+    height:210mm!important;
+    min-height:210mm!important;
+    max-height:210mm!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+    page-break-after:always;
+    break-after:page;
+  }
   .print-page:last-child{page-break-after:auto;break-after:auto}
 }
 
