@@ -436,8 +436,6 @@ td.nw{white-space:nowrap}
     </div>
     <div class="bar" style="margin-top:10px">
       <button class="pri" id="pdf">Exportar PDF</button>
-      <button id="pdfShare">Compartir PDF</button>
-      <button id="print">Imprimir</button>
       <button class="dan" id="clearAll" style="margin-left:auto">Vaciar turno</button>
     </div>
     <div class="table-wrap">
@@ -1262,8 +1260,7 @@ $('themeToggle').onclick=()=>{temaActual=temaActual==='dark'?'light':'dark';try{
 $('pdf').onclick=()=>exportPDF();
 $('fichaPreviewClose').onclick=()=>$('fichaPreviewModal').classList.remove('on');
 $('fichaPreviewPdf').onclick=()=>{$('fichaPreviewModal').classList.remove('on');exportPDF()};
-$('pdfShare').onclick=()=>exportPDF();
-$('print').onclick=()=>window.print();
+
 $('clearAll').onclick=()=>{if(!recs.length){toast('No hay actuaciones que borrar',1);return}ask('¿Vaciar turno?','Se eliminarán las '+recs.length+' actuaciones de "'+sala+'".',async()=>{recs=[];await persist();render();toast('Turno vaciado')})};
 $('mNo').onclick=closeAsk;
 $('pdfClose').onclick=()=>$('pdfModal').classList.remove('on');
