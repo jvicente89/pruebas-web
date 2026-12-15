@@ -221,7 +221,7 @@ td.nw{white-space:nowrap}
   margin-top:8px;
   flex-wrap:wrap;
 }
-.ns-colabora{font-size:10px;margin:2px 0 0 4px;text-align:left;display:flex;align-items:flex-end;gap:4px}.ns-colabora-val{min-width:180px!important;text-align:left!important;flex:1 1 auto}
+.ns-colabora{font-size:10px;margin:2px 0 0 4px;text-align:left;display:flex;align-items:flex-end;gap:4px}.ns-colabora-val{min-width:280px!important;text-align:left!important;flex:1 1 auto}
 .ns-gray-bar{
   height:13px;
   background:#808080;
@@ -956,9 +956,9 @@ function openFichaPreview(){
         </div>
 
         <div class="ns-row-meta">
-          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val" style="min-width:22px">${esc(r.unidad)}</span></div>
+          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val" style="min-width:52px">${esc(r.unidad)}</span></div>
           <div class="ns-line-field"><span>Turno:</span><span class="ns-line-val" style="min-width:44px">NOCHE</span></div>
-          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:95px">${esc(polStr)}</span></div>
+          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:190px">${esc(polStr)}</span></div>
           <div class="ns-line-field"><span>Dia:</span><span class="ns-line-val" style="min-width:46px">${esc(fEScorta(r.fechaISO))}</span></div>
         </div>
         ${(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length?`<div class="ns-colabora"><b>Colabora:</b><span class="ns-line-val ns-colabora-val">${esc((Array.isArray(r.colabora)?r.colabora:[r.colabora]).join(' / '))}</span></div>`:''}
@@ -1023,7 +1023,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.setLineWidth(0.3);
   doc.setFont('helvetica','normal');
   doc.setFontSize(8.5);
-  const sireW=sireVal?Math.min(28,Math.max(3,doc.getTextWidth(sireVal)+1.5)):3;
+  const sireW=28; // línea fija larga, como en la plantilla anterior
   const uLineX1=centerX+1.5-sireW/2, uLineX2=uLineX1+sireW;
   doc.line(uLineX1, y+14.7, uLineX2, y+14.7);
   if(sireVal) doc.text(sireVal, (uLineX1+uLineX2)/2, y+13.8, {align:'center'});
@@ -1038,7 +1038,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.text('Indicativo:', left, row2Y);
   const indTxt=String(r.unidad||'');
   const indCenter=left+21.15;
-  const indW=indTxt?Math.max(3,doc.getTextWidth(indTxt)+1.5):3;
+  const indW=13; // línea fija larga para el indicativo
   const indL1=indCenter-indW/2, indL2=indL1+indW;
   doc.line(indL1, row2Y+0.5, indL2, row2Y+0.5);
   if(indTxt) doc.text(indTxt, indCenter, row2Y-0.3, {align:'center'});
@@ -1056,11 +1056,10 @@ function drawServicioFicha(doc, r, x, y, w, h){
   const diaX=right-24;
   const polL1=polX+6.2, polL2=diaX-2.5;
   const polTxt=(r.indicativos||[]).join(' / ');
-  let polW=3;
+  const polW=Math.max(3,polL2-polL1);
   if(polTxt){
     let fs=8;doc.setFont('helvetica','normal');
-    while(fs>5.2){doc.setFontSize(fs);if(doc.getTextWidth(polTxt)<=polL2-polL1-2)break;fs-=0.25;}
-    polW=Math.min(polL2-polL1,Math.max(3,doc.getTextWidth(polTxt)+1.5));
+    while(fs>5.2){doc.setFontSize(fs);if(doc.getTextWidth(polTxt)<=polW-2)break;fs-=0.25;}
   }
   doc.line(polL1, row2Y+0.5, polL1+polW, row2Y+0.5);
   if(polTxt) doc.text(polTxt, polL1+polW/2, row2Y-0.3, {align:'center'});
@@ -1072,8 +1071,8 @@ function drawServicioFicha(doc, r, x, y, w, h){
     const colabTxt=colabList.join(' / '), colabStart=polX+12.5, colabEnd=polL2;
     doc.setFontSize(7.5);doc.text('Colabora:',polX,row2Y+4.2);doc.setLineWidth(0.25);
     let cfs=7.2;doc.setFont('helvetica','normal');
-    while(cfs>4.8){doc.setFontSize(cfs);if(doc.getTextWidth(colabTxt)<=colabEnd-colabStart-1)break;cfs-=0.2;}
-    const colabW=Math.min(colabEnd-colabStart,Math.max(3,doc.getTextWidth(colabTxt)+1.5));
+    const colabW=Math.max(3,colabEnd-colabStart);
+    while(cfs>4.8){doc.setFontSize(cfs);if(doc.getTextWidth(colabTxt)<=colabW-1)break;cfs-=0.2;}
     doc.line(colabStart-0.5,row2Y+4.5,colabStart-0.5+colabW,row2Y+4.5);
     doc.text(colabTxt,colabStart,row2Y+4.0);doc.setFontSize(8.5);
   }
