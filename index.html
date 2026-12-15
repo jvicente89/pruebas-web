@@ -281,29 +281,14 @@ td.nw{white-space:nowrap}
   header{padding-left:12px;padding-right:12px}
   .ficha-grid,.ficha-grid-2{grid-template-columns:1fr}
 }
-@page{size:148mm 210mm;margin:0}
-#printA5{display:none}
 @media print{
-  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-  body.printing-a5{margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
-  body.printing-a5>*:not(#printA5){display:none!important}
-  body.printing-a5 #printA5{display:block!important;width:148mm}
-  #printA5 .pa5{width:148mm;height:210mm;overflow:hidden;page-break-after:always;break-after:page}
-  #printA5 .pa5:last-child{page-break-after:auto;break-after:auto}
-  #printA5 .pa5 img{display:block;width:100%;height:auto;max-height:210mm;object-fit:contain}
-  body:not(.printing-a5) header,
-  body:not(.printing-a5) .form,
-  body:not(.printing-a5) .bar,
-  body:not(.printing-a5) td.act,
-  body:not(.printing-a5) th.act,
-  body:not(.printing-a5) .select-col{display:none!important}
-  body:not(.printing-a5) tr.not-selected{display:none!important}
-  body:not(.printing-a5){background:#fff;color:#000}
-  body:not(.printing-a5) .card{border:0}
-  body:not(.printing-a5) th,
-  body:not(.printing-a5) td{color:#000;border:1px solid #333}
-  body:not(.printing-a5) th{position:static;background:#e2e8f0}
-  body:not(.printing-a5) .fil-in-act{border-top:1px dashed #333;color:#000}
+  header,.form,.bar,td.act,th.act,.select-col{display:none!important}
+  tr.not-selected{display:none!important}
+  body{background:#fff;color:#000}
+  .card{border:0}
+  th,td{color:#000;border:1px solid #333}
+  th{position:static;background:#e2e8f0}
+  .fil-in-act{border-top:1px dashed #333;color:#000}
 }
 
 #authPanel{max-width:460px;margin:28px auto;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -444,8 +429,8 @@ td.nw{white-space:nowrap}
     </div>
     <div class="bar" style="margin-top:10px">
       <button class="pri" id="pdf">Exportar PDF</button>
-      <button class="dan" id="delSelected" style="margin-left:auto" disabled>Borrar seleccionados</button>
-      <button class="dan" id="clearAll">Vaciar turno</button>
+      <button type="button" class="dan" id="deleteSelected" style="display:none">Borrar seleccionados</button>
+      <button class="dan" id="clearAll" style="margin-left:auto">Vaciar turno</button>
     </div>
     <div class="table-wrap">
       <table>
@@ -465,7 +450,6 @@ td.nw{white-space:nowrap}
     <button type="button" class="pri" id="pdfShareBtn">Guardar en Archivos / Compartir</button>
     <button type="button" id="pdfMailBtn">Enviar por correo</button>
     <button type="button" id="pdfWaBtn">Enviar por WhatsApp</button>
-    <button type="button" class="pri" id="pdfPrintBtn">🖨️ Imprimir A5</button>
     <a id="pdfDl" class="btnlink" style="flex:1;margin:0">Descargar PDF</a>
     <a id="pdfOpen" class="btnlink" target="_blank" rel="noopener" style="flex:1;margin:0">Abrir aparte</a>
     <button type="button" id="pdfClose">Cerrar</button>
@@ -595,18 +579,9 @@ function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function getUnidad(){return $('unidad').value==='__M'?$('unidadMan').value.trim():$('unidad').value}
 function setUnidad(v){const k=[...$('unidad').options].some(o=>o.value===v&&o.value!=='__M');$('unidad').value=k?v:'__M';$('unidadMan').value=k?'':v;$('unidadMan').style.display=k?'none':'block'}
 $('unidad').onchange=()=>{const m=$('unidad').value==='__M';$('unidadMan').style.display=m?'block':'none';if(m)$('unidadMan').focus()};
-const UNIDAD_DEFAULT='7-50',UNIDAD_DAY_KEY='ultimaUnidadDia';
-function rememberUnidad(){const v=getUnidad();if(!v)return;try{localStorage.setItem(UNIDAD_DAY_KEY,JSON.stringify({fecha:$('fecha').value||today(),value:v}))}catch(e){}}
-function loadUnidadForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(UNIDAD_DAY_KEY)||'null')}catch(e){};setUnidad(saved&&saved.fecha===($('fecha').value||today())&&saved.value?saved.value:UNIDAD_DEFAULT);}
-$('unidad').addEventListener('change',rememberUnidad);$('unidadMan').addEventListener('input',rememberUnidad);
 
 /* Indicativos */
-function addInd(v='',fixed=false){
-  if(fixed){
-    const f=document.createElement('div');f.style.marginBottom='8px';
-    f.innerHTML='<div class="row"><input class="indfixed" value="814119" readonly aria-label="Indicativo fijo" style="font-weight:700;opacity:.85;cursor:not-allowed"></div>';
-    $('inds').appendChild(f);return;
-  }
+function addInd(v=''){
   const known=INDS.includes(v),w=document.createElement('div');w.style.marginBottom='8px';
   w.innerHTML=`<div class="row"><select class="indsel"><option value="">-- Seleccionar indicativo --</option>${INDS.map(i=>`<option ${i===v?'selected':''}>${i}</option>`).join('')}<option value="__M" ${v&&!known?'selected':''}>Manual...</option></select></div><input class="indman" placeholder="Escribe el indicativo" value="${v&&!known?esc(v):''}" style="margin-top:4px;display:${v&&!known?'block':'none'}">`;
   const sel=w.querySelector('select'),man=w.querySelector('.indman');
@@ -616,15 +591,15 @@ function addInd(v='',fixed=false){
 }
 const IND_DAY_KEY='ultimoIndicativosDia';
 function rememberInds(){try{localStorage.setItem(IND_DAY_KEY,JSON.stringify({fecha:$('fecha').value||today(),values:getInds()}))}catch(e){}}
-function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];if(!vals[0])vals[0]='814119';const fixed=vals[0]==='814119';const n=Math.max(2,vals.length);for(let k=0;k<n;k++){if(k===0&&fixed)addInd('814119',true);else addInd(vals[k]||'')}}
-const getInds=()=>[...$('inds').children].map(w=>{const fx=w.querySelector('.indfixed');if(fx)return fx.value;const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
+function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
+const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
 const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','SAMU','CNP','Bomberos'];
 function addColabora(v=''){const w=document.createElement('div');w.className='row';w.style.marginBottom='6px';w.innerHTML=`<select class="colabsel"><option value="">-- Seleccionar colaboración --</option>${COLAB_OPTIONS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select><button type="button" class="fit sm dan">Quitar</button>`;w.querySelector('button').onclick=()=>w.remove();$('colaboras').appendChild(w)}
 function getColabora(){return [...$('colaboras').querySelectorAll('.colabsel')].map(x=>x.value).filter(Boolean)}
 function setColabora(v){$('colaboras').innerHTML='';(Array.isArray(v)?v:(v?[v]:[])).forEach(x=>addColabora(x));}
-function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};const hoy=$('fecha').value||today();const vals=saved&&saved.fecha===hoy&&Array.isArray(saved.values)?saved.values.filter(v=>v!=='814119'):[];setInds(['814119',...vals]);}
+function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};setInds(saved&&saved.fecha===($('fecha').value||today())?saved.values:['','']);}
 $('inds').addEventListener('change',rememberInds);$('inds').addEventListener('input',rememberInds);
-$('fecha').addEventListener('change',()=>{if(!editId){loadUnidadForDate();}loadIndsForDate()});
+$('fecha').addEventListener('change',()=>loadIndsForDate());
 
 /* Personas filiadas */
 const ROLES_FILIADO=["Reclamante","Propietario","Arrendatario","Implicado","Perjudicado","Conductor","Responsable","Trabajador","Testigo","Familiar","Víctima","Agresor","Pareja"];
@@ -777,7 +752,7 @@ $('demoFiliado').onclick=()=>{
 function resetForm(keepDate){
   editId=null;$('edit').style.display='none';$('save').textContent='Guardar actuación';
   if(!keepDate)$('fecha').value=today();
-  loadUnidadForDate();loadIndsForDate();setColabora([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
+  setUnidad('7-40');loadIndsForDate();setColabora([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
   $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
   setFiliados([]);setVehiculos([]);
 }
@@ -846,8 +821,11 @@ function updateSelectionInfo(){
   $('selectionInfo').textContent=n
     ? n+' servicio(s) marcado(s): se incluirán solo los marcados que coincidan con los filtros'
     : 'Sin selección: se incluirán todos';
-  const b=$('delSelected');
-  if(b){const k=recs.filter(r=>selectedServiceIds.has(r.id)).length;b.disabled=!k;b.textContent=k?'Borrar seleccionados ('+k+')':'Borrar seleccionados'}
+  const delBtn=$('deleteSelected');
+  if(delBtn){
+    delBtn.style.display=n>0?'inline-block':'none';
+    delBtn.textContent=n>1?'Borrar seleccionados ('+n+')':'Borrar seleccionado';
+  }
 }
 function render(){
   fillTurnos();
@@ -893,7 +871,7 @@ function getPreviewRecords(){
   const draftFils=getFiliados();
   return [{
     fechaISO:$('fecha').value||today(),
-    unidad:getUnidad()||'7-50',
+    unidad:getUnidad()||'7-40',
     indicativos:getInds().length?getInds():['17.472','22.924'],
     lugar:($('calle').value.trim()||'Carrer de Colón')+($('portal').value.trim()?', '+$('portal').value.trim():''),
     hi:$('hi').value||nowHM(),
@@ -1010,39 +988,63 @@ function mostrarPDF(blob,nombre){
 }
 function exportPDF(){try{exportPDFraw(false)}catch(e){console.error(e);toast('Error al generar el PDF: '+(e.message||e),1)}}
 
-function drawServicioFicha(doc, r, x, y, w, h){
+function getFichaWrappedLines(doc, r, maxTextW, fontSize){
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(fontSize);
+  const paras=[String(r.actuacion||'')];
+  const fils=r.filiados||[];
+  if(fils.length){fils.forEach((p,idx)=>paras.push(formatFiliadoTexto(p,idx)));}
+  (r.vehiculos||[]).forEach(v=>paras.push('Vehículo: '+formatVehiculoTexto(v)));
+  const lns=[];
+  for(const p of paras){
+    for(const sub of p.split(/\r?\n/)){
+      const trimmed=sub.trim();
+      if(!trimmed)continue;
+      lns.push(...doc.splitTextToSize(trimmed, maxTextW));
+    }
+  }
+  return lns;
+}
+
+function necesitaHojaCompleta(doc, r, innerW){
+  const maxTextW=innerW-1.6;
+  const lns=getFichaWrappedLines(doc, r, maxTextW, 7.6);
+  return lns.length>10;
+}
+
+function drawServicioFicha(doc, r, x, y, w, h, fullPage=false){
   const left=x+2;
   const right=x+w-2;
   const innerW=right-left;
 
   // 1. Logos exactos extraídos de la plantilla oficial NOTA SERVICIO 2.0
-  const logoY=y+4.2;
+  const logoY=y+3.2;
   doc.addImage(LOGO_PLV_LEFT, 'PNG', left, logoY, 37.5, 10.8);
   doc.addImage(LOGO_VLC_RIGHT, 'PNG', right-13.2, logoY-0.3, 12.2, 10.6);
 
-  // 2. Título centrado "NOTA DE SERVICIO" y "UNIDAD: _______"
+  // 2. Título centrado "NOTA DE SERVICIO" y "SIRE: _______"
   const centerX=x+w/2+4.5;
   doc.setFont('helvetica','bold');
   doc.setFontSize(12);
   doc.setTextColor(0, 0, 0);
-  doc.text('NOTA DE SERVICIO', centerX, y+5.2, {align:'center'});
+  doc.text('NOTA DE SERVICIO', centerX, y+4.4, {align:'center'});
 
   const sireVal=(r.sire&&r.sire!=='-')?String(r.sire):'';
   doc.setFont('helvetica','bold');
   doc.setFontSize(9.5);
   const uStartX=centerX-16;
-  doc.text('SIRE:', uStartX, y+14.2);
+  doc.text('SIRE:', uStartX, y+13.2);
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.3);
   doc.setFont('helvetica','normal');
   doc.setFontSize(8.5);
-  const sireW=28; // línea fija larga, como en la plantilla anterior
+  const sireW=28;
   const uLineX1=centerX+1.5-sireW/2, uLineX2=uLineX1+sireW;
-  doc.line(uLineX1, y+14.7, uLineX2, y+14.7);
-  if(sireVal) doc.text(sireVal, (uLineX1+uLineX2)/2, y+13.8, {align:'center'});
+  doc.line(uLineX1, y+13.7, uLineX2, y+13.7);
+  if(sireVal) doc.text(sireVal, (uLineX1+uLineX2)/2, y+12.8, {align:'center'});
 
   // 3. Línea de metadatos: Indicativo | Turno | Pol | Dia
-  const row2Y=y+21.2;
+  const row2Y=y+20.2;
   doc.setFont('helvetica','normal');
   doc.setFontSize(8.5);
   doc.setTextColor(0, 0, 0);
@@ -1051,7 +1053,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.text('Indicativo:', left, row2Y);
   const indTxt=String(r.unidad||'');
   const indCenter=left+21.15;
-  const indW=13; // línea fija larga para el indicativo
+  const indW=13;
   const indL1=indCenter-indW/2, indL2=indL1+indW;
   doc.line(indL1, row2Y+0.5, indL2, row2Y+0.5);
   if(indTxt) doc.text(indTxt, indCenter, row2Y-0.3, {align:'center'});
@@ -1078,7 +1080,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   if(polTxt) doc.text(polTxt, polL1+polW/2, row2Y-0.3, {align:'center'});
   doc.setFontSize(8.5);
 
-  // Colabora debajo de Pol: se ajusta el tamaño para incluir TODOS los colaboradores.
+  // Colabora debajo de Pol
   const colabList=Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[]);
   if(colabList.length){
     const colabTxt=colabList.join(' / '), colabStart=polX+12.5, colabEnd=polL2;
@@ -1090,7 +1092,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
     doc.text(colabTxt,colabStart,row2Y+4.0);doc.setFontSize(8.5);
   }
 
-  // Día en formato compacto para dejar más espacio a Pol.
+  // Día
   doc.text('Dia:', diaX, row2Y);
   const diaL1=diaX+5.5, diaL2=right;
   doc.line(diaL1, row2Y+0.5, diaL2, row2Y+0.5);
@@ -1099,8 +1101,8 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.setFontSize(8.5);
 
   // 4. Barra horizontal gris oscura con borde negro
-  const hasColab=(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length>0;
-  const barY=y+(hasColab?28.8:23.8);
+  const hasColab=colabList.length>0;
+  const barY=y+(hasColab?27.6:22.8);
   const barH=3.6;
   doc.setFillColor(128, 128, 128);
   doc.setDrawColor(35, 35, 35);
@@ -1108,7 +1110,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.rect(left, barY, innerW, barH, 'FD');
 
   // 5. Línea de lugar y horas: Calle | Hora Inicio | Hora Fin
-  const row3Y=y+(hasColab?38.2:33.2);
+  const row3Y=y+(hasColab?37.0:32.2);
   doc.setFont('helvetica','normal');
   doc.setFontSize(8.2);
   doc.setTextColor(0, 0, 0);
@@ -1141,7 +1143,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   }
 
   // 6. Casillas: [ ] Comunicado a POLO   |   Genera Horas Extras: SI [ ]
-  const row4Y=y+(colabList.length?44.0:39.4);
+  const row4Y=y+(hasColab?42.8:38.2);
   const chkSize=2.7;
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.3);
@@ -1154,35 +1156,37 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.text('Genera Horas Extras: SI', extraX, row4Y);
   doc.rect(extraX+33.5, row4Y-2.2, chkSize, chkSize);
 
-  // 7. 10 líneas horizontales pautadas para escribir la actuación y filiados
-  const numLines=10;
-  const firstLineY=y+(colabList.length?50.8:46.2);
+  // 7. Líneas horizontales pautadas: 10 en media hoja A5, o hasta 28 en hoja A5 completa para que no se corte el texto
+  const firstLineY=y+(hasColab?49.5:45.0);
   const bottomLimit=y+h-2.5;
-  const stepY=(bottomLimit-firstLineY)/(numLines-1);
-
-  const fontSizes=[8.0, 7.2, 6.4, 5.7];
   const maxTextW=innerW-1.6;
-  let chosenSz=fontSizes[fontSizes.length-1];
+
+  let numLines=10;
+  let chosenSz=8.0;
   let textLines=[];
-  for(const sz of fontSizes){
-    doc.setFont('helvetica','normal');
-    doc.setFontSize(sz);
-    const paras=[String(r.actuacion||'')];
-    const fils=r.filiados||[];
-    if(fils.length){fils.forEach((p,idx)=>paras.push(formatFiliadoTexto(p,idx)));}
-    (r.vehiculos||[]).forEach(v=>paras.push('Vehículo: '+formatVehiculoTexto(v)));
-    const lns=[];
-    for(const p of paras){
-      for(const sub of p.split(/\r?\n/)){
-        const trimmed=sub.trim();
-        if(!trimmed)continue;
-        lns.push(...doc.splitTextToSize(trimmed, maxTextW));
-      }
+
+  if(fullPage){
+    const fontSizesFull=[8.2, 7.8, 7.4, 7.0, 6.6, 6.2];
+    const maxLinesFull=28;
+    for(const sz of fontSizesFull){
+      const lns=getFichaWrappedLines(doc, r, maxTextW, sz);
+      chosenSz=sz;
+      textLines=lns;
+      if(lns.length<=maxLinesFull)break;
     }
-    chosenSz=sz;
-    textLines=lns;
-    if(lns.length<=numLines)break;
+    numLines=Math.max(24, Math.min(28, textLines.length));
+  }else{
+    const fontSizesHalf=[8.0, 7.6];
+    for(const sz of fontSizesHalf){
+      const lns=getFichaWrappedLines(doc, r, maxTextW, sz);
+      chosenSz=sz;
+      textLines=lns;
+      if(lns.length<=10)break;
+    }
+    numLines=10;
   }
+
+  const stepY=(bottomLimit-firstLineY)/(numLines-1);
 
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.32);
@@ -1208,29 +1212,51 @@ function exportPDFraw(share){
   if(!list.length){toast('No hay actuaciones para exportar',1);return}
   if(!window.jspdf){toast('No se cargó el generador de PDF. Comprueba la conexión.',1);return}
   const {jsPDF}=window.jspdf;
-  // Formato A5 vertical (148mm x 210mm) con 2 Notas de Servicio por hoja A5
+  // Formato A5 vertical (148mm x 210mm) con márgenes simétricos arriba y abajo para que las 2 mitades sean idénticas
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a5'});
-  // Pide al visor/impresora imprimir a tamaño real (sin escalar) y elegir bandeja/papel según el tamaño del PDF (A5)
-  try{doc.viewerPreferences({'PrintScaling':'None','PickTrayByPDFSize':true,'FitWindow':true},true)}catch(e){console.warn('viewerPreferences no disponible',e)}
   const pageW=148, pageH=210;
-  const marginX=3, marginTop=3, marginBottom=3, gap=4;
+  const marginX=4, marginY=5, gap=4;
   const slotW=pageW-marginX*2;
-  const slotH=(pageH-marginTop-marginBottom-gap)/2;
+  const halfSlotH=(pageH-marginY*2-gap)/2;
+  const fullSlotH=pageH-marginY*2;
+
+  let slotIdx=0; // 0 = mitad superior, 1 = mitad inferior
+  let isFirstPage=true;
 
   for(let i=0;i<list.length;i++){
-    if(i>0 && i%2===0)doc.addPage('a5','portrait');
-    const slotIdx=i%2;
-    const y=marginTop+slotIdx*(slotH+gap);
-    drawServicioFicha(doc, list[i], marginX, y, slotW, slotH);
+    const r=list[i];
+    const esLarga=necesitaHojaCompleta(doc, r, slotW-4);
 
-    // Línea discontinua de corte entre las 2 notas de la misma hoja A5
-    if(slotIdx===0){
-      const sepY=marginTop+slotH+gap/2;
-      doc.setDrawColor(0,0,0);
-      doc.setLineDashPattern([1.6,1.6],0);
-      doc.setLineWidth(0.35);
-      doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
-      doc.setLineDashPattern([],0);
+    if(esLarga){
+      // Si ya había una nota en la mitad superior, pasamos a una página nueva entera para esta nota larga
+      if(!isFirstPage){
+        doc.addPage('a5','portrait');
+      }
+      drawServicioFicha(doc, r, marginX, marginY, slotW, fullSlotH, true);
+      isFirstPage=false;
+      slotIdx=0; // La siguiente nota empezará en una página nueva
+    }else{
+      if(slotIdx===0){
+        if(!isFirstPage){
+          doc.addPage('a5','portrait');
+        }
+        drawServicioFicha(doc, r, marginX, marginY, slotW, halfSlotH, false);
+        isFirstPage=false;
+        slotIdx=1;
+      }else{
+        const yBottom=marginY+halfSlotH+gap;
+        drawServicioFicha(doc, r, marginX, yBottom, slotW, halfSlotH, false);
+
+        // Línea discontinua de corte exactamente a mitad de hoja (pageH / 2 = 105 mm)
+        const sepY=pageH/2;
+        doc.setDrawColor(0,0,0);
+        doc.setLineDashPattern([1.6,1.6],0);
+        doc.setLineWidth(0.35);
+        doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
+        doc.setLineDashPattern([],0);
+
+        slotIdx=0;
+      }
     }
   }
 
@@ -1259,8 +1285,6 @@ function copyParte(){
   })].join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Parte copiado')).catch(()=>toast('No se pudo copiar',1));
 }
-// Limpia el historial de PDF que se guardaba antes en este navegador.
-try{indexedDB.deleteDatabase('parte_operativo_pdf_archive')}catch(e){}
 
 // Preferencia de apariencia clara/oscura, guardada en este navegador.
 function aplicarTema(theme){document.body.classList.toggle('light',theme==='light');$('themeToggle').textContent=theme==='light'?'🌙 Oscuro':'☀️ Claro';$('themeToggle').setAttribute('aria-label',theme==='light'?'Cambiar a modo oscuro':'Cambiar a modo claro');const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='light'?'#f3f6fb':'#0d1119';}
@@ -1271,16 +1295,18 @@ $('pdf').onclick=()=>exportPDF();
 $('fichaPreviewClose').onclick=()=>$('fichaPreviewModal').classList.remove('on');
 $('fichaPreviewPdf').onclick=()=>{$('fichaPreviewModal').classList.remove('on');exportPDF()};
 
-$('delSelected').onclick=()=>{
-  const ids=new Set(recs.filter(r=>selectedServiceIds.has(r.id)).map(r=>r.id));
-  if(!ids.size){toast('No hay servicios seleccionados',1);return}
-  ask('¿Eliminar seleccionados?','Se borrarán '+ids.size+' actuación(es) de "'+sala+'". Esta acción no se puede deshacer.',async()=>{
-    recs=recs.filter(x=>!ids.has(x.id));
-    ids.forEach(id=>selectedServiceIds.delete(id));
-    await persist();render();toast(ids.size+' actuación(es) eliminada(s)')
-  })
+$('deleteSelected').onclick=()=>{
+  const ids=new Set(filtered().filter(r=>selectedServiceIds.has(r.id)).map(r=>r.id));
+  const targetIds=ids.size?ids:new Set(selectedServiceIds);
+  if(!targetIds.size){toast('No hay servicios seleccionados',1);return}
+  ask('¿Borrar servicios seleccionados?','Se eliminarán '+targetIds.size+' actuación(es) seleccionada(s).',async()=>{
+    recs=recs.filter(x=>!targetIds.has(x.id));
+    targetIds.forEach(id=>selectedServiceIds.delete(id));
+    if(editId&&targetIds.has(editId))resetForm(true);
+    await persist();render();toast(targetIds.size+' actuación(es) eliminada(s)');
+  });
 };
-$('clearAll').onclick=()=>{if(!recs.length){toast('No hay actuaciones que borrar',1);return}ask('¿Vaciar turno?','Se eliminarán las '+recs.length+' actuaciones de "'+sala+'".',async()=>{recs=[];await persist();render();toast('Turno vaciado')})};
+$('clearAll').onclick=()=>{if(!recs.length){toast('No hay actuaciones que borrar',1);return}ask('¿Vaciar turno?','Se eliminarán las '+recs.length+' actuaciones de "'+sala+'".',async()=>{recs=[];selectedServiceIds.clear();await persist();render();toast('Turno vaciado')})};
 $('mNo').onclick=closeAsk;
 $('pdfClose').onclick=()=>$('pdfModal').classList.remove('on');
 $('pdfShareBtn').onclick=()=>{
@@ -1294,60 +1320,6 @@ function enviarPDF(via){
   toast('PDF descargado: adjúntalo en '+(via==='mail'?'el correo':'WhatsApp'));
   setTimeout(()=>{window.open(via==='mail'?'mailto:?subject='+encodeURIComponent('Parte de servicios')+'&body='+encodeURIComponent(texto):'https://wa.me/?text='+encodeURIComponent(texto),'_blank')},600);
 }
-/* Imprimir A5: convierte el PDF en imágenes y las imprime desde una página HTML con @page A5,
-   porque Chrome solo fija el papel automáticamente en páginas HTML (no en su visor de PDF). */
-const PDFJS_VER='3.11.174',PDFJS_BASE='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/'+PDFJS_VER+'/';
-let pdfjsPromise=null;
-function cargarPdfJs(){
-  if(pdfjsPromise)return pdfjsPromise;
-  pdfjsPromise=new Promise((res,rej)=>{
-    const sc=document.createElement('script');sc.src=PDFJS_BASE+'pdf.min.js';
-    sc.onload=async()=>{try{
-      const code=await (await fetch(PDFJS_BASE+'pdf.worker.min.js')).text();
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
-      res(window.pdfjsLib);
-    }catch(e){rej(e)}};
-    sc.onerror=()=>rej(new Error('No se pudo cargar el motor de impresión'));
-    document.head.appendChild(sc);
-  }).catch(e=>{pdfjsPromise=null;throw e});
-  return pdfjsPromise;
-}
-async function imprimirPDFA5(blob){
-  if(!blob){toast('No hay PDF para imprimir',1);return}
-  toast('Preparando impresión A5…');
-  try{
-    const lib=await cargarPdfJs();
-    const pdf=await lib.getDocument({data:await blob.arrayBuffer()}).promise;
-    let host=document.getElementById('printA5');
-    if(!host){host=document.createElement('div');host.id='printA5';document.body.appendChild(host)}
-    host.innerHTML='';
-    const imgs=[];
-    for(let n=1;n<=pdf.numPages;n++){
-      const page=await pdf.getPage(n);
-      const vp=page.getViewport({scale:300/72}); // 300 ppp
-      const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
-      const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
-      await page.render({canvasContext:ctx,viewport:vp}).promise;
-      const img=new Image();img.src=cv.toDataURL('image/png');
-      const pg=document.createElement('div');pg.className='pa5';pg.appendChild(img);host.appendChild(pg);
-      imgs.push(img);
-    }
-    await Promise.all(imgs.map(im=>im.decode?im.decode().catch(()=>{}):Promise.resolve()));
-    // Fuerza papel A5 sin márgenes SOLO durante esta impresión
-    let st=document.getElementById('printA5Style');if(st)st.remove();
-    st=document.createElement('style');st.id='printA5Style';
-    st.textContent='@page{size:148mm 210mm !important;margin:0 !important}';
-    document.head.appendChild(st);
-    document.body.classList.add('printing-a5');
-    const limpiar=()=>{document.body.classList.remove('printing-a5');const x=document.getElementById('printA5Style');if(x)x.remove();const h=document.getElementById('printA5');if(h)h.innerHTML='';window.removeEventListener('afterprint',limpiar)};
-    window.addEventListener('afterprint',limpiar);
-    setTimeout(()=>window.print(),200);
-  }catch(e){
-    console.error(e);document.body.classList.remove('printing-a5');
-    toast('No se pudo preparar la impresión A5: '+(e.message||e),1);
-  }
-}
-$('pdfPrintBtn').onclick=()=>imprimirPDFA5(pdfBlob);
 $('pdfMailBtn').onclick=()=>enviarPDF('mail');
 $('pdfWaBtn').onclick=()=>enviarPDF('wa');
 $('mYes').onclick=()=>{const f=askCb;closeAsk();if(f)f()};
@@ -1497,7 +1469,7 @@ function tick(){
 tick();setInterval(tick,1000);
 $('fecha').value=today();
 $('hi').value=nowHM();
-loadUnidadForDate();loadIndsForDate();
+setInds([]);
 fillCalles();
 render();
 (async()=>{
