@@ -281,6 +281,7 @@ td.nw{white-space:nowrap}
   header{padding-left:12px;padding-right:12px}
   .ficha-grid,.ficha-grid-2{grid-template-columns:1fr}
 }
+@page{size:148mm 210mm;margin:8mm}
 @media print{
   header,.form,.bar,td.act,th.act,.select-col{display:none!important}
   tr.not-selected{display:none!important}
@@ -461,6 +462,7 @@ td.nw{white-space:nowrap}
     <button type="button" class="pri" id="pdfShareBtn">Guardar en Archivos / Compartir</button>
     <button type="button" id="pdfMailBtn">Enviar por correo</button>
     <button type="button" id="pdfWaBtn">Enviar por WhatsApp</button>
+    <button type="button" class="pri" id="pdfPrintBtn">🖨️ Imprimir A5</button>
     <a id="pdfDl" class="btnlink" style="flex:1;margin:0">Descargar PDF</a>
     <a id="pdfOpen" class="btnlink" target="_blank" rel="noopener" style="flex:1;margin:0">Abrir aparte</a>
     <button type="button" id="pdfClose">Cerrar</button>
@@ -1194,6 +1196,8 @@ function exportPDFraw(share){
   const {jsPDF}=window.jspdf;
   // Formato A5 vertical (148mm x 210mm) con 2 Notas de Servicio por hoja A5
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a5'});
+  // Pide al visor/impresora imprimir a tamaño real (sin escalar) y elegir bandeja/papel según el tamaño del PDF (A5)
+  try{doc.viewerPreferences({'PrintScaling':'None','PickTrayByPDFSize':true,'FitWindow':true},true)}catch(e){console.warn('viewerPreferences no disponible',e)}
   const pageW=148, pageH=210;
   const marginX=3, marginTop=3, marginBottom=3, gap=4;
   const slotW=pageW-marginX*2;
@@ -1275,6 +1279,15 @@ function enviarPDF(via){
   toast('PDF descargado: adjúntalo en '+(via==='mail'?'el correo':'WhatsApp'));
   setTimeout(()=>{window.open(via==='mail'?'mailto:?subject='+encodeURIComponent('Parte de servicios')+'&body='+encodeURIComponent(texto):'https://wa.me/?text='+encodeURIComponent(texto),'_blank')},600);
 }
+$('pdfPrintBtn').onclick=()=>{
+  if(!pdfUrl){toast('No hay PDF para imprimir',1);return}
+  // Imprime el PDF A5 en un iframe oculto; si el navegador no lo permite, lo abre en pestaña nueva
+  const old=document.getElementById('pdfPrintFrame');if(old)old.remove();
+  const fr=document.createElement('iframe');
+  fr.id='pdfPrintFrame';fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+  fr.onload=()=>{setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){window.open(pdfUrl,'_blank')}},300)};
+  fr.src=pdfUrl;document.body.appendChild(fr);
+};
 $('pdfMailBtn').onclick=()=>enviarPDF('mail');
 $('pdfWaBtn').onclick=()=>enviarPDF('wa');
 $('mYes').onclick=()=>{const f=askCb;closeAsk();if(f)f()};
