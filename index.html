@@ -935,14 +935,9 @@ function openFichaPreview(){
   const sample=getPreviewRecords().slice(0,2);
   let tdoc=null;
   try{tdoc=new window.jspdf.jsPDF({unit:'mm',format:'a5'})}catch(e){}
-  const cards=[];
-  sample.forEach(r=>{
-    if(tdoc){trocearNota(tdoc,r,142).forEach(s=>cards.push({r,rawLines:s.texto.lines,part:s.texto.part,total:s.texto.total}));}
-    else{
-      const all=buildNotaBodyLines(r,74);
-      const total=Math.max(1,Math.ceil(all.length/NOTA_LINEAS));
-      for(let p=0;p<total;p++)cards.push({r,rawLines:all.slice(p*NOTA_LINEAS,(p+1)*NOTA_LINEAS),part:p+1,total});
-    }
+  const cards=sample.map(r=>{
+    const t=tdoc?calcFichaTexto(tdoc,r,142):{lines:buildNotaBodyLines(r,74),sz:8};
+    return {r,rawLines:t.lines.slice(0,NOTA_LINEAS),rest:t.lines.slice(NOTA_LINEAS)};
   });
   $('fichaPreviewContent').innerHTML=cards.map((c,idx)=>{
     const r=c.r;
@@ -950,16 +945,19 @@ function openFichaPreview(){
     const hfStr=(r.hf&&r.hf!=='--:--')?r.hf:'';
     const sireStr=(r.sire&&r.sire!=='-')?r.sire:'';
     const rawLines=c.rawLines;
-    const parteLbl=c.total>1?`<div style="font-size:9px;font-weight:700;margin-bottom:2px">HOJA ${c.part} DE ${c.total}${c.part<c.total?' - CONTINÚA':' - CONTINUACIÓN'}</div>`:'';
     const ruledHtml=Array.from({length:10},(_,i)=>`<div class="ns-ruled-line">${esc(rawLines[i]||'')}</div>`).join('');
-    const sep=idx<cards.length-1?(idx%2===0?'<div class="ficha-cut-line"><span>✂ CORTE NOTA A5</span></div>':'<div class="ficha-cut-line"><span>▼ NUEVA HOJA A5</span></div>'):'';
+    let contHtml='';
+    for(let p=0;p<c.rest.length;p+=CONT_LINEAS){
+      const ch=c.rest.slice(p,p+CONT_LINEAS);
+      contHtml+=`<div class="ficha-cut-line"><span>▼ CONTINÚA EN LA HOJA SIGUIENTE</span></div><div class="ns-card"><div style="font-size:10px;font-weight:700;margin-bottom:2px">CONTINUACIÓN NOTA DE SERVICIO - Indicativo: ${esc(r.unidad)} - Día: ${esc(fEScorta(r.fechaISO))}</div><div class="ns-lined-area">${Array.from({length:CONT_LINEAS},(_,i)=>`<div class="ns-ruled-line">${esc(ch[i]||'')}</div>`).join('')}</div></div>`;
+    }
+    const sep=idx<cards.length-1?((idx===0&&!c.rest.length)?'<div class="ficha-cut-line"><span>✂ CORTE NOTA A5</span></div>':'<div class="ficha-cut-line"><span>▼ NUEVA HOJA A5</span></div>'):'';
     return `
       <div class="ns-card">
         <div class="ns-header">
           <img class="ns-left-logo" src="${LOGO_PLV_LEFT}" alt="PLV">
           <div class="ns-title-wrap">
             <div class="ns-title">NOTA DE SERVICIO</div>
-            ${parteLbl}
             <div class="ns-unidad-row">
               <span>SIRE:</span>
               <span class="ns-line-val" style="min-width:30px;max-width:30px">${esc(sireStr)}</span>
@@ -990,7 +988,7 @@ function openFichaPreview(){
         </div>
 
         <div class="ns-lined-area">${ruledHtml}</div>
-      </div>${sep}`;
+      </div>${contHtml}${sep}`;
   }).join('');
   $('fichaPreviewModal').classList.add('on');
 }
@@ -1009,13 +1007,14 @@ function mostrarPDF(blob,nombre){
 }
 function exportPDF(){try{exportPDFraw(false)}catch(e){console.error(e);toast('Error al generar el PDF: '+(e.message||e),1)}}
 
-const NOTA_LINEAS=10;
-// Calcula las líneas de texto de una nota (actuación + filiados + vehículos) ajustando el tamaño de letra
+const NOTA_LINEAS=10;      // líneas de la nota
+const CONT_LINEAS=33;      // líneas de una hoja de continuación
+// Calcula las líneas de texto (actuación + filiados + vehículos). Si no cabe en las 10 líneas
+// ni con la letra más pequeña, usa letra normal (8pt) y el resto continúa en la hoja siguiente.
 function calcFichaTexto(doc, r, w){
   const maxTextW=(w-4)-1.6;
   const fontSizes=[8.0, 7.2, 6.4, 5.7];
-  let sz=fontSizes[fontSizes.length-1], lines=[];
-  for(const s of fontSizes){
+  const medir=s=>{
     doc.setFont('helvetica','normal');
     doc.setFontSize(s);
     const paras=[String(r.actuacion||'')];
@@ -1029,22 +1028,40 @@ function calcFichaTexto(doc, r, w){
         lns.push(...doc.splitTextToSize(t, maxTextW));
       }
     }
-    sz=s; lines=lns;
-    if(lns.length<=NOTA_LINEAS)break;
+    return lns;
+  };
+  for(const s of fontSizes){
+    const lns=medir(s);
+    if(lns.length<=NOTA_LINEAS)return {lines:lns,sz:s};
   }
-  return {lines,sz};
+  return {lines:medir(fontSizes[0]),sz:fontSizes[0]};
 }
-// Reparte una nota en tantas hojas como hagan falta (10 líneas por hoja)
-function trocearNota(doc, r, w){
-  const t=calcFichaTexto(doc,r,w);
-  const total=Math.max(1,Math.ceil(t.lines.length/NOTA_LINEAS));
-  const out=[];
-  for(let p=0;p<total;p++)out.push({r,texto:{lines:t.lines.slice(p*NOTA_LINEAS,(p+1)*NOTA_LINEAS),sz:t.sz,part:p+1,total}});
-  return out;
+
+// Hoja de continuación: solo líneas pautadas, sin cabecera de nota nueva
+function drawContinuacion(doc, r, lines, sz, pageW, pageH){
+  const left=5, right=pageW-5;
+  doc.setTextColor(0,0,0);
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(8);
+  const ind=String(r.unidad||'');
+  const sire=(r.sire&&r.sire!=='-')?String(r.sire):'';
+  doc.text('CONTINUACIÓN NOTA DE SERVICIO  -  Indicativo: '+ind+'  -  Día: '+fEScorta(r.fechaISO)+(sire?'  -  SIRE: '+sire:''), left, 9);
+  const firstY=17, bottom=pageH-6;
+  const step=(bottom-firstY)/(CONT_LINEAS-1);
+  doc.setDrawColor(0,0,0);
+  doc.setLineWidth(0.32);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(sz);
+  doc.setTextColor(15,23,42);
+  for(let i=0;i<CONT_LINEAS;i++){
+    const ly=firstY+i*step;
+    doc.line(left, ly, right, ly);
+    if(lines[i])doc.text(lines[i], left+0.8, ly-0.9);
+  }
 }
 
 function drawServicioFicha(doc, r, x, y, w, h, texto){
-  if(!texto){const t=trocearNota(doc,r,w)[0];texto=t.texto;}
+  if(!texto){const t=calcFichaTexto(doc,r,w);texto={lines:t.lines.slice(0,NOTA_LINEAS),sz:t.sz,continua:t.lines.length>NOTA_LINEAS};}
   const left=x+2;
   const right=x+w-2;
   const innerW=right-left;
@@ -1060,10 +1077,6 @@ function drawServicioFicha(doc, r, x, y, w, h, texto){
   doc.setFontSize(12);
   doc.setTextColor(0, 0, 0);
   doc.text('NOTA DE SERVICIO', centerX, y+5.2, {align:'center'});
-  if(texto.total>1){
-    doc.setFontSize(7);
-    doc.text('HOJA '+texto.part+' DE '+texto.total+(texto.part<texto.total?' - CONTINÚA':' - CONTINUACIÓN'), centerX, y+9.3, {align:'center'});
-  }
 
   const sireVal=(r.sire&&r.sire!=='-')?String(r.sire):'';
   doc.setFont('helvetica','bold');
@@ -1214,6 +1227,11 @@ function drawServicioFicha(doc, r, x, y, w, h, texto){
       doc.text(textLines[i], left+0.8, ly-0.9);
     }
   }
+  if(texto.continua){
+    doc.setFont('helvetica','italic');
+    doc.setFontSize(6);
+    doc.text('Continúa en la hoja siguiente >>', right, y+h-0.3, {align:'right'});
+  }
 }
 
 function exportPDFraw(share){
@@ -1228,26 +1246,34 @@ function exportPDFraw(share){
   const slotW=pageW-marginX*2;
   const slotH=(pageH-marginTop-marginBottom-gap)/2;
 
-  // Si una nota supera las 10 líneas, el resto pasa a otra nota (continuación)
-  const slots=[];
-  list.forEach(r=>slots.push(...trocearNota(doc,r,slotW)));
+  let slot=0; // 0 = nota de arriba, 1 = nota de abajo, 2 = hoja completa (hay que cambiar de hoja)
+  list.forEach((r,i)=>{
+    if(slot>=2){doc.addPage('a5','portrait');slot=0;}
+    const t=calcFichaTexto(doc,r,slotW);
+    const head=t.lines.slice(0,NOTA_LINEAS), rest=t.lines.slice(NOTA_LINEAS);
+    const y=marginTop+slot*(slotH+gap);
+    drawServicioFicha(doc, r, marginX, y, slotW, slotH, {lines:head,sz:t.sz,continua:rest.length>0});
 
-  for(let i=0;i<slots.length;i++){
-    if(i>0 && i%2===0)doc.addPage('a5','portrait');
-    const slotIdx=i%2;
-    const y=marginTop+slotIdx*(slotH+gap);
-    drawServicioFicha(doc, slots[i].r, marginX, y, slotW, slotH, slots[i].texto);
-
-    // Línea discontinua de corte entre las 2 notas de la misma hoja A5
-    if(slotIdx===0 && i<slots.length-1){
-      const sepY=marginTop+slotH+gap/2;
-      doc.setDrawColor(0,0,0);
-      doc.setLineDashPattern([1.6,1.6],0);
-      doc.setLineWidth(0.35);
-      doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
-      doc.setLineDashPattern([],0);
+    if(rest.length){
+      // El texto sigue en hojas A5 con líneas pautadas (sin cabecera de nota nueva)
+      for(let p=0;p<rest.length;p+=CONT_LINEAS){
+        doc.addPage('a5','portrait');
+        drawContinuacion(doc, r, rest.slice(p,p+CONT_LINEAS), t.sz, pageW, pageH);
+      }
+      slot=2;
+    }else{
+      // Línea discontinua de corte entre las 2 notas de la misma hoja A5
+      if(slot===0 && i<list.length-1){
+        const sepY=marginTop+slotH+gap/2;
+        doc.setDrawColor(0,0,0);
+        doc.setLineDashPattern([1.6,1.6],0);
+        doc.setLineWidth(0.35);
+        doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
+        doc.setLineDashPattern([],0);
+      }
+      slot++;
     }
-  }
+  });
 
   const blob=doc.output('blob'),nombre=nombreBase()+'.pdf';
   mostrarPDF(blob,nombre);
