@@ -392,8 +392,10 @@ td.nw{white-space:nowrap}
 		<option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla no se observa a nadie en el lugar</option>
 		<option>Vehiculo estacionado en zona Vado, personada la patrulla no se encuentra el vehiculo en el lugar</option>
 		<option>Vehiculo estacionado en zona reservada para minusvalidos, personada la patrulla no se encuentra el vehiculo en el lugar</option>
-		<option>Protocolo vehiculos estacionados por acto festivo numero protocolo: </option>
+		<option>Vehiculo obstaculizando la circulación, personada la patrulla se denuncia el vehiculo</option>
+		<option>Protocolo vehiculos estacionados por acto festivo número protocolo:</option>
         <option>Identificación persona sospechosa, sin nada pendiente</option>
+        <option>Personada la patrulla en el lugar, se encuentra CNP haciendose cargo del servicio, Indicativo:</option>
       </select>
       <textarea id="act" rows="3" style="margin-top:6px" placeholder="Elige arriba o escribe libremente"></textarea>
 
@@ -991,9 +993,8 @@ let pdfUrl=null,pdfFile=null,pdfBlob=null,pdfNombre='';
 function mostrarPDF(blob,nombre){
   if(pdfUrl)URL.revokeObjectURL(pdfUrl);
   pdfBlob=blob;pdfNombre=nombre;pdfUrl=URL.createObjectURL(blob);pdfFile=new File([blob],nombre,{type:'application/pdf'});
-  $('pdfName').textContent=nombre;$('pdfOpen').href=pdfUrl;$('pdfDl').href=pdfUrl;$('pdfDl').download=nombre;
-  $('pdfFrame').src=pdfUrl+'#toolbar=1&navpanes=0';
-  $('pdfModal').classList.add('on');
+  const a=document.createElement('a');a.href=pdfUrl;a.download=nombre;document.body.appendChild(a);a.click();a.remove();
+  toast('PDF descargado');
 }
 function exportPDF(){try{exportPDFraw(false)}catch(e){console.error(e);toast('Error al generar el PDF: '+(e.message||e),1)}}
 
