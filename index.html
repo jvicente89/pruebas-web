@@ -437,7 +437,8 @@ td.nw{white-space:nowrap}
     </div>
     <div class="bar" style="margin-top:10px">
       <button class="pri" id="pdf">Exportar PDF</button>
-      <button class="dan" id="clearAll" style="margin-left:auto">Vaciar turno</button>
+      <button class="dan" id="delSelected" style="margin-left:auto" disabled>Borrar seleccionados</button>
+      <button class="dan" id="clearAll">Vaciar turno</button>
     </div>
     <div class="table-wrap">
       <table>
@@ -834,6 +835,8 @@ function updateSelectionInfo(){
   $('selectionInfo').textContent=n
     ? n+' servicio(s) marcado(s): se incluirán solo los marcados que coincidan con los filtros'
     : 'Sin selección: se incluirán todos';
+  const b=$('delSelected');
+  if(b){const k=recs.filter(r=>selectedServiceIds.has(r.id)).length;b.disabled=!k;b.textContent=k?'Borrar seleccionados ('+k+')':'Borrar seleccionados'}
 }
 function render(){
   fillTurnos();
@@ -1253,8 +1256,8 @@ async function guardarPDFArchivo(blob,nombre,total){const db=await abrirDBPDF();
 async function obtenerPDFsArchivo(){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readonly'),req=tx.objectStore(PDF_STORE).getAll();req.onsuccess=()=>{db.close();resolve((req.result||[]).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)))};req.onerror=()=>{db.close();reject(req.error||new Error('No se pudo leer el archivo'))};});}
 async function eliminarPDFArchivo(id){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readwrite');tx.objectStore(PDF_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};});}
 function fechaHoraArchivo(iso){const d=new Date(iso);return d.toLocaleDateString('es-ES')+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
-async function renderArchivoPDF(){const host=$('pdfArchiveList');try{const docs=await obtenerPDFsArchivo();if(!docs.length){host.innerHTML='<div class="archive-empty">Todavía no hay documentos PDF guardados.</div>';return;}host.innerHTML=docs.map(d=>`<div class="archive-item" data-pdf-id="${esc(d.id)}"><div class="archive-meta"><strong>${esc(d.name)}</strong><small>${fechaHoraArchivo(d.createdAt)} · ${Number(d.total)||0} servicios</small></div><div class="archive-actions"><button type="button" class="sm pri" data-pdf-action="open">Abrir</button><button type="button" class="sm" data-pdf-action="download">Descargar</button><button type="button" class="sm dan" data-pdf-action="delete">Borrar</button></div></div>`).join('');}catch(e){host.innerHTML='<div class="archive-empty">No se pudo cargar el archivo PDF en este navegador.</div>';}}
-$('pdfArchiveList').addEventListener('click',async e=>{const btn=e.target.closest('button[data-pdf-action]');if(!btn)return;const item=btn.closest('[data-pdf-id]');if(!item)return;const id=item.dataset.pdfId;try{const docs=await obtenerPDFsArchivo(),doc=docs.find(x=>x.id===id);if(!doc)return;if(btn.dataset.pdfAction==='delete'){await eliminarPDFArchivo(id);await renderArchivoPDF();toast('Documento eliminado del archivo');return;}const url=URL.createObjectURL(doc.blob);if(btn.dataset.pdfAction==='open'){window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}else{const a=document.createElement('a');a.href=url;a.download=doc.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}}catch(err){console.error(err);toast('No se pudo realizar la acción sobre el PDF',1);}});
+async function renderArchivoPDF(){const host=$('pdfArchiveList');try{const docs=await obtenerPDFsArchivo();if(!docs.length){host.innerHTML='<div class="archive-empty">Todavía no hay documentos PDF guardados.</div>';return;}host.innerHTML=docs.map(d=>`<div class="archive-item" data-pdf-id="${esc(d.id)}"><div class="archive-meta"><strong>${esc(d.name)}</strong><small>${fechaHoraArchivo(d.createdAt)} · ${Number(d.total)||0} servicios</small></div><div class="archive-actions"><button type="button" class="sm pri" data-pdf-action="open">Abrir</button><button type="button" class="sm" data-pdf-action="print">Imprimir A5</button><button type="button" class="sm" data-pdf-action="download">Descargar</button><button type="button" class="sm dan" data-pdf-action="delete">Borrar</button></div></div>`).join('');}catch(e){host.innerHTML='<div class="archive-empty">No se pudo cargar el archivo PDF en este navegador.</div>';}}
+$('pdfArchiveList').addEventListener('click',async e=>{const btn=e.target.closest('button[data-pdf-action]');if(!btn)return;const item=btn.closest('[data-pdf-id]');if(!item)return;const id=item.dataset.pdfId;try{const docs=await obtenerPDFsArchivo(),doc=docs.find(x=>x.id===id);if(!doc)return;if(btn.dataset.pdfAction==='delete'){await eliminarPDFArchivo(id);await renderArchivoPDF();toast('Documento eliminado del archivo');return;}if(btn.dataset.pdfAction==='print'){imprimirPDFA5(doc.blob);return;}const url=URL.createObjectURL(doc.blob);if(btn.dataset.pdfAction==='open'){window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}else{const a=document.createElement('a');a.href=url;a.download=doc.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}}catch(err){console.error(err);toast('No se pudo realizar la acción sobre el PDF',1);}});
 
 // Preferencia de apariencia clara/oscura, guardada en este navegador.
 function aplicarTema(theme){document.body.classList.toggle('light',theme==='light');$('themeToggle').textContent=theme==='light'?'🌙 Oscuro':'☀️ Claro';$('themeToggle').setAttribute('aria-label',theme==='light'?'Cambiar a modo oscuro':'Cambiar a modo claro');const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='light'?'#f3f6fb':'#0d1119';}
@@ -1265,6 +1268,15 @@ $('pdf').onclick=()=>exportPDF();
 $('fichaPreviewClose').onclick=()=>$('fichaPreviewModal').classList.remove('on');
 $('fichaPreviewPdf').onclick=()=>{$('fichaPreviewModal').classList.remove('on');exportPDF()};
 
+$('delSelected').onclick=()=>{
+  const ids=new Set(recs.filter(r=>selectedServiceIds.has(r.id)).map(r=>r.id));
+  if(!ids.size){toast('No hay servicios seleccionados',1);return}
+  ask('¿Eliminar seleccionados?','Se borrarán '+ids.size+' actuación(es) de "'+sala+'". Esta acción no se puede deshacer.',async()=>{
+    recs=recs.filter(x=>!ids.has(x.id));
+    ids.forEach(id=>selectedServiceIds.delete(id));
+    await persist();render();toast(ids.size+' actuación(es) eliminada(s)')
+  })
+};
 $('clearAll').onclick=()=>{if(!recs.length){toast('No hay actuaciones que borrar',1);return}ask('¿Vaciar turno?','Se eliminarán las '+recs.length+' actuaciones de "'+sala+'".',async()=>{recs=[];await persist();render();toast('Turno vaciado')})};
 $('mNo').onclick=closeAsk;
 $('pdfClose').onclick=()=>$('pdfModal').classList.remove('on');
@@ -1279,15 +1291,60 @@ function enviarPDF(via){
   toast('PDF descargado: adjúntalo en '+(via==='mail'?'el correo':'WhatsApp'));
   setTimeout(()=>{window.open(via==='mail'?'mailto:?subject='+encodeURIComponent('Parte de servicios')+'&body='+encodeURIComponent(texto):'https://wa.me/?text='+encodeURIComponent(texto),'_blank')},600);
 }
-$('pdfPrintBtn').onclick=()=>{
-  if(!pdfUrl){toast('No hay PDF para imprimir',1);return}
-  // Imprime el PDF A5 en un iframe oculto; si el navegador no lo permite, lo abre en pestaña nueva
-  const old=document.getElementById('pdfPrintFrame');if(old)old.remove();
-  const fr=document.createElement('iframe');
-  fr.id='pdfPrintFrame';fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
-  fr.onload=()=>{setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){window.open(pdfUrl,'_blank')}},300)};
-  fr.src=pdfUrl;document.body.appendChild(fr);
-};
+/* Imprimir A5: convierte el PDF en imágenes y las imprime desde una página HTML con @page A5,
+   porque Chrome solo fija el papel automáticamente en páginas HTML (no en su visor de PDF). */
+const PDFJS_VER='3.11.174',PDFJS_BASE='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/'+PDFJS_VER+'/';
+let pdfjsPromise=null;
+function cargarPdfJs(){
+  if(pdfjsPromise)return pdfjsPromise;
+  pdfjsPromise=new Promise((res,rej)=>{
+    const sc=document.createElement('script');sc.src=PDFJS_BASE+'pdf.min.js';
+    sc.onload=async()=>{try{
+      const code=await (await fetch(PDFJS_BASE+'pdf.worker.min.js')).text();
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+      res(window.pdfjsLib);
+    }catch(e){rej(e)}};
+    sc.onerror=()=>rej(new Error('No se pudo cargar el motor de impresión'));
+    document.head.appendChild(sc);
+  }).catch(e=>{pdfjsPromise=null;throw e});
+  return pdfjsPromise;
+}
+async function imprimirPDFA5(blob){
+  if(!blob){toast('No hay PDF para imprimir',1);return}
+  const w=window.open('','_blank'); // se abre ya, dentro del clic, para que no lo bloquee el navegador
+  if(w){w.document.write('<title>Imprimir A5</title><body style="font-family:Arial;padding:24px">Preparando impresión A5…</body>');}
+  try{
+    const lib=await cargarPdfJs();
+    const pdf=await lib.getDocument({data:await blob.arrayBuffer()}).promise;
+    const imgs=[];
+    for(let n=1;n<=pdf.numPages;n++){
+      const page=await pdf.getPage(n);
+      const vp=page.getViewport({scale:300/72}); // 300 ppp
+      const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+      const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+      await page.render({canvasContext:ctx,viewport:vp}).promise;
+      imgs.push(cv.toDataURL('image/png'));
+    }
+    const html='<!doctype html><html><head><meta charset="utf-8"><title>Nota de servicio A5</title><style>'
+      +'@page{size:148mm 210mm;margin:0}'
+      +'html,body{margin:0;padding:0;background:#fff}'
+      +'.p{width:148mm;height:210mm;overflow:hidden;page-break-after:always;break-after:page}'
+      +'.p:last-child{page-break-after:auto;break-after:auto}'
+      +'.p img{display:block;width:148mm;height:209.5mm}'
+      +'@media screen{body{background:#888}.p{margin:10px auto;background:#fff}}'
+      +'</style></head><body>'+imgs.map(u=>'<div class="p"><img src="'+u+'"></div>').join('')
+      +'<script>window.onload=function(){setTimeout(function(){window.focus();window.print()},400)}<\/script></body></html>';
+    if(w){w.document.open();w.document.write(html);w.document.close();}
+    else{ // ventanas emergentes bloqueadas: iframe oculto
+      const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+      document.body.appendChild(fr);fr.srcdoc=html;setTimeout(()=>fr.remove(),120000);
+    }
+  }catch(e){
+    console.error(e);if(w)w.close();
+    toast('No se pudo preparar la impresión A5: '+(e.message||e),1);
+  }
+}
+$('pdfPrintBtn').onclick=()=>imprimirPDFA5(pdfBlob);
 $('pdfMailBtn').onclick=()=>enviarPDF('mail');
 $('pdfWaBtn').onclick=()=>enviarPDF('wa');
 $('mYes').onclick=()=>{const f=askCb;closeAsk();if(f)f()};
