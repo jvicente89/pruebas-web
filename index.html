@@ -281,24 +281,29 @@ td.nw{white-space:nowrap}
   header{padding-left:12px;padding-right:12px}
   .ficha-grid,.ficha-grid-2{grid-template-columns:1fr}
 }
-@page{size:148mm 210mm;margin:8mm}
+@page{size:148mm 210mm;margin:0}
 #printA5{display:none}
 @media print{
-  body.printing-a5{margin:0!important;padding:0!important;background:#fff!important}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  body.printing-a5{margin:0!important;padding:0!important;background:#fff!important;color:#000!important}
   body.printing-a5>*:not(#printA5){display:none!important}
-  body.printing-a5 #printA5{display:block!important}
+  body.printing-a5 #printA5{display:block!important;width:148mm}
   #printA5 .pa5{width:148mm;height:210mm;overflow:hidden;page-break-after:always;break-after:page}
   #printA5 .pa5:last-child{page-break-after:auto;break-after:auto}
-  #printA5 .pa5 img{display:block;width:148mm;height:209.5mm}
-}
-@media print{
-  header,.form,.bar,td.act,th.act,.select-col{display:none!important}
-  tr.not-selected{display:none!important}
-  body{background:#fff;color:#000}
-  .card{border:0}
-  th,td{color:#000;border:1px solid #333}
-  th{position:static;background:#e2e8f0}
-  .fil-in-act{border-top:1px dashed #333;color:#000}
+  #printA5 .pa5 img{display:block;width:100%;height:auto;max-height:210mm;object-fit:contain}
+  body:not(.printing-a5) header,
+  body:not(.printing-a5) .form,
+  body:not(.printing-a5) .bar,
+  body:not(.printing-a5) td.act,
+  body:not(.printing-a5) th.act,
+  body:not(.printing-a5) .select-col{display:none!important}
+  body:not(.printing-a5) tr.not-selected{display:none!important}
+  body:not(.printing-a5){background:#fff;color:#000}
+  body:not(.printing-a5) .card{border:0}
+  body:not(.printing-a5) th,
+  body:not(.printing-a5) td{color:#000;border:1px solid #333}
+  body:not(.printing-a5) th{position:static;background:#e2e8f0}
+  body:not(.printing-a5) .fil-in-act{border-top:1px dashed #333;color:#000}
 }
 
 #authPanel{max-width:460px;margin:28px auto;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:12px}
