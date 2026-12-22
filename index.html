@@ -283,70 +283,14 @@ td.nw{white-space:nowrap}
   header{padding-left:12px;padding-right:12px}
   .ficha-grid,.ficha-grid-2{grid-template-columns:1fr}
 }
-/* ===== Impresión directa en A5 (2 notas idénticas por hoja) ===== */
-#printRoot{display:none}
-.print-page{
-  position:relative;
-  box-sizing:border-box;
-  width:148mm;
-  height:210mm;
-  min-height:210mm;
-  max-height:210mm;
-  margin:0;
-  padding:0;
-  overflow:hidden;
-  background:#fff;
-  color:#000;
-  font-family:Arial,Helvetica,sans-serif;
-}
-.pn{position:absolute}
-.pt{position:absolute;white-space:nowrap;color:#000;font-family:Arial,Helvetica,sans-serif}
-.pf{position:absolute;box-sizing:border-box;border-bottom:0.3mm solid #000;overflow:hidden;white-space:nowrap;color:#000;font-family:Arial,Helvetica,sans-serif}
-.pbox{position:absolute;box-sizing:border-box}
-.pimg{position:absolute;display:block}
-.pr{position:absolute;box-sizing:border-box;border-bottom:0.32mm solid #000;display:flex;align-items:flex-end;padding:0 0 0.2mm 0.8mm;font-size:8pt;line-height:1;color:#0f172a;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
-.pr span{white-space:nowrap;overflow:hidden}
-.pcut{position:absolute;left:5mm;width:138mm;border-top:0.35mm dashed #000}
-/* Solicita A5 real al diálogo de impresión de Chrome: sin márgenes ni escalado CSS */
-@page{
-  size:148mm 210mm;
-  margin:0;
-}
 @media print{
-  html,body{
-    display:block!important;
-    box-sizing:border-box!important;
-    margin:0!important;
-    padding:0!important;
-    width:148mm!important;
-    min-width:148mm!important;
-    max-width:148mm!important;
-    background:#fff!important;
-  }
-  body>*:not(#printRoot){display:none!important}
-  #printRoot{
-    display:block!important;
-    width:148mm!important;
-    margin:0!important;
-    padding:0!important;
-    -webkit-print-color-adjust:exact;
-    print-color-adjust:exact;
-  }
-  .print-page{
-    display:block!important;
-    position:relative!important;
-    box-sizing:border-box!important;
-    width:148mm!important;
-    height:210mm!important;
-    min-height:210mm!important;
-    max-height:210mm!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:hidden!important;
-    page-break-after:always;
-    break-after:page;
-  }
-  .print-page:last-child{page-break-after:auto;break-after:auto}
+  header,.form,.bar,td.act,th.act,.select-col{display:none!important}
+  tr.not-selected{display:none!important}
+  body{background:#fff;color:#000}
+  .card{border:0}
+  th,td{color:#000;border:1px solid #333}
+  th{position:static;background:#e2e8f0}
+  .fil-in-act{border-top:1px dashed #333;color:#000}
 }
 
 #authPanel{max-width:460px;margin:28px auto;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -429,22 +373,32 @@ td.nw{white-space:nowrap}
       <label for="actSel">Actuación</label>
       <select id="actSel">
         <option value="">-- Seleccionar actuación --</option>
+		   <!-- VIGILANCIAS -->
         <option>Vigilancia discrepcional actos incívicos - sin novedad</option>
 		<option>Vigilancia discrepcional politoxicomanos - sin novedad</option>
 	    <option>Vigilancia discrepcional centro de aves - sin novedad</option>
 		<option>Vigilancia ocio nocturno - sin novedad</option>
+		<option>Vigilancia discrepcional edificio publico - sin novedad</option>
 		<option>Vigilancia vehículos mal estacionados - sin novedad</option>
+		  <!-- MOLESTIAS -->
 		<option>Moletias por ruido - Personada la patrulla se le indica de las molestias causadas cesando estos</option>
 	    <option>Molestias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
 		<option>Molestias por ruido - Personada la patrulla no se observa a nadie en el lugar, tampoco se escucha nada</option>
 		<option>Salto de alarma edificio público, personada la patrulla no se observa nada anomalo</option>
-		<option>Botellon en vía pública, personada la patrulla no se observa a nadie en el lugar</option>
-		<option>Vehiculo obstaculando la circulación, personada la patrulla no se encuentra el vehiculo en el lugar</option>
-		<option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla no se observa a nadie en el lugar</option>
+		  <!-- PERSONAS -->
+		<option>Persona de edad abanzada  en el suelo de su vivienda y no se puede levantar, solicita ayuda de policia para ser levantada , personada la patrulla se ayuda a la implicada dejandola en la cama </option>
+	    <option>Persona de edad abanzada  en el suelo de su vivienda y no se puede levantar, solicita ayuda de policia para ser levantada , personada la patrulla se solicita asistencia medica por dolor de la implicada </option>
+		<option>Persona en el suelo posiblemente en estado de embriaguez, personada la patrulla no se observa a nadie en el lugar</option>
+		<option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla se observa al implicado en estado de embriaguez pero indica que no desea asistencia medica que se va a casa</option>
+		<option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla indica el mismo que desea asistencia medica, se persona asistencia medica con indicativo: y se le hace traslado al hospital:</option>
+		<!-- VEHICULOS -->
 		<option>Vehiculo estacionado en zona Vado, personada la patrulla no se encuentra el vehiculo en el lugar</option>
 		<option>Vehiculo estacionado en zona reservada para minusvalidos, personada la patrulla no se encuentra el vehiculo en el lugar</option>
+		<option>Vehiculo obstaculando la circulación, personada la patrulla no se encuentra el vehiculo en el lugar</option>
 		<option>Vehiculo obstaculizando la circulación, personada la patrulla se denuncia el vehiculo</option>
 		<option>Protocolo vehiculos estacionados por acto festivo número protocolo:</option>
+		<!-- OTROS -->
+		<option>Botellon en vía pública, personada la patrulla no se observa a nadie en el lugar</option>
         <option>Identificación persona sospechosa, sin nada pendiente</option>
         <option>Personada la patrulla en el lugar, se encuentra CNP haciendose cargo del servicio, Indicativo:</option>
       </select>
@@ -487,7 +441,6 @@ td.nw{white-space:nowrap}
     </div>
     <div class="bar" style="margin-top:10px">
       <button class="pri" id="pdf">Exportar PDF</button>
-      <button type="button" id="printA5">🖨️ Imprimir A5</button>
       <button type="button" class="dan" id="deleteSelected" style="display:none">Borrar seleccionados</button>
       <button class="dan" id="clearAll" style="margin-left:auto">Vaciar turno</button>
     </div>
@@ -507,7 +460,6 @@ td.nw{white-space:nowrap}
   <p id="pdfName" style="color:var(--mut);margin:0 0 8px;word-break:break-all"></p>
   <div class="row" style="flex-wrap:wrap">
     <button type="button" class="pri" id="pdfShareBtn">Guardar en Archivos / Compartir</button>
-    <button type="button" id="pdfPrintBtn">🖨️ Imprimir A5</button>
     <button type="button" id="pdfMailBtn">Enviar por correo</button>
     <button type="button" id="pdfWaBtn">Enviar por WhatsApp</button>
     <a id="pdfDl" class="btnlink" style="flex:1;margin:0">Descargar PDF</a>
@@ -529,7 +481,6 @@ td.nw{white-space:nowrap}
   </div>
 </div>
 
-<div id="printRoot" aria-hidden="true"></div>
 <div id="toast"></div>
 
 <script>
@@ -601,6 +552,7 @@ async function startSession(user){
     cloudReady=false;
     await load();
     cloudReady=true;
+    loadIndsForDate();
     render();
     $('authStatus').textContent='';
     toast('Datos sincronizados con Supabase');
@@ -650,24 +602,54 @@ function addInd(v=''){
   if($('inds').children.length>=2){const b=document.createElement('button');b.type='button';b.className='fit sm dan';b.textContent='Quitar';b.onclick=()=>w.remove();w.firstChild.appendChild(b)}
   $('inds').appendChild(w);
 }
-const IND_DAY_KEY='ultimoIndicativosDia_'+sala.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+// Valores predeterminados de unidad e indicativos para cada turno nocturno.
+// Se guardan por usuario, sala y fecha operativa (21:45-06:15).
+function dailyDefaultsKey(){
+  const user=currentUser?.id||'sin_usuario';
+  const room=sala.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+  return 'defaults_turno_noche_'+user+'_'+room;
+}
+function operationalDateForForm(){
+  const date=$('fecha').value||today();
+  const start=$('hi').value||nowHM();
+  // Los servicios iniciados después de medianoche pertenecen al turno iniciado el día anterior.
+  return start<'12:00'?addDays(date,-1):date;
+}
 function rememberInds(){
   try{
-    localStorage.setItem(IND_DAY_KEY,JSON.stringify({
-      fecha:$('fecha').value||today(),
-      values:getInds()
+    const values=getInds();
+    const unidad=getUnidad();
+    if(!unidad && !values.length) return;
+    localStorage.setItem(dailyDefaultsKey(),JSON.stringify({
+      fecha:operationalDateForForm(),
+      unidad:unidad||'7-50',
+      values
     }));
   }catch(e){}
 }
 function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
 const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
-const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','SAMU','CNP','Bomberos'];
+const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','TNA','SAMU','CNP','Bomberos'];
 function addColabora(v=''){const w=document.createElement('div');w.className='row';w.style.marginBottom='6px';w.innerHTML=`<select class="colabsel"><option value="">-- Seleccionar colaboración --</option>${COLAB_OPTIONS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select><button type="button" class="fit sm dan">Quitar</button>`;w.querySelector('button').onclick=()=>w.remove();$('colaboras').appendChild(w)}
 function getColabora(){return [...$('colaboras').querySelectorAll('.colabsel')].map(x=>x.value).filter(Boolean)}
 function setColabora(v){$('colaboras').innerHTML='';(Array.isArray(v)?v:(v?[v]:[])).forEach(x=>addColabora(x));}
-function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};setInds(saved&&saved.fecha===($('fecha').value||today())?saved.values:['','']);}
-$('inds').addEventListener('change',rememberInds);$('inds').addEventListener('input',rememberInds);
-$('fecha').addEventListener('change',()=>loadIndsForDate());
+function loadIndsForDate(){
+  let saved=null;
+  try{saved=JSON.parse(localStorage.getItem(dailyDefaultsKey())||'null')}catch(e){}
+  if(saved&&saved.fecha===operationalDateForForm()){
+    setUnidad(saved.unidad||'7-50');
+    setInds(saved.values||[]);
+  }else{
+    setUnidad('7-50');
+    setInds(['','']);
+  }
+}
+$('inds').addEventListener('change',rememberInds);
+$('inds').addEventListener('input',rememberInds);
+$('unidad').addEventListener('change',rememberInds);
+$('unidadMan').addEventListener('input',rememberInds);
+$('fecha').addEventListener('change',loadIndsForDate);
+$('hi').addEventListener('change',loadIndsForDate);
 
 /* Personas filiadas */
 const ROLES_FILIADO=["Reclamante","Propietario","Arrendatario","Implicado","Perjudicado","Conductor","Responsable","Trabajador","Testigo","Familiar","Víctima","Agresor","Pareja"];
@@ -1002,9 +984,9 @@ function openFichaPreview(){
     const polStr=(r.indicativos||[]).join(' / ');
     const hfStr=(r.hf&&r.hf!=='--:--')?r.hf:'';
     const sireStr=(r.sire&&r.sire!=='-')?r.sire:'';
-    const hasCol=COLAB_SIEMPRE||(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length>0;
-    const firstOff=hasCol?50.8:46.2, stepMm=(SLOT_H-2.5-firstOff)/9;
-    const nLines=pg.full?Math.floor((FULL_H-2.5-firstOff)/stepMm+1e-6)+1:10;
+    const hasCol=(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length>0;
+    const firstOff=hasCol?50.8:46.2, stepMm=(100-2.5-firstOff)/9;
+    const nLines=pg.full?Math.floor((204.5-3-firstOff)/stepMm+1e-6)+1:10;
     const ruledHtml=Array.from({length:nLines},(_,i)=>`<div class="ns-ruled-line">${esc(lines[i]||'')}</div>`).join('');
     const sep=idx===0&&sample.length>1?'<div class="ficha-cut-line"><span>✂ CORTE NOTA A5</span></div>':'';
     return `
@@ -1132,8 +1114,7 @@ function drawServicioFicha(doc, r, x, y, w, h, lines, fullPage, halfH){
 
   // Colabora debajo de Pol: se ajusta el tamaño para incluir TODOS los colaboradores.
   const colabList=Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[]);
-  const geoC=COLAB_SIEMPRE||colabList.length>0;
-  if(geoC){
+  if(colabList.length){
     const colabTxt=colabList.join(' / '), colabStart=polX+12.5, colabEnd=polL2;
     doc.setFontSize(7.5);doc.text('Colabora:',polX,row2Y+4.2);doc.setLineWidth(0.25);
     let cfs=7.2;doc.setFont('helvetica','normal');
@@ -1152,7 +1133,7 @@ function drawServicioFicha(doc, r, x, y, w, h, lines, fullPage, halfH){
   doc.setFontSize(8.5);
 
   // 4. Barra horizontal gris oscura con borde negro
-  const hasColab=geoC;
+  const hasColab=(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length>0;
   const barY=y+(hasColab?28.8:23.8);
   const barH=3.6;
   doc.setFillColor(128, 128, 128);
@@ -1194,7 +1175,7 @@ function drawServicioFicha(doc, r, x, y, w, h, lines, fullPage, halfH){
   }
 
   // 6. Casillas: [ ] Comunicado a POLO   |   Genera Horas Extras: SI [ ]
-  const row4Y=y+(geoC?44.0:39.4);
+  const row4Y=y+(colabList.length?44.0:39.4);
   const chkSize=2.7;
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.3);
@@ -1208,7 +1189,7 @@ function drawServicioFicha(doc, r, x, y, w, h, lines, fullPage, halfH){
   doc.rect(extraX+33.5, row4Y-2.2, chkSize, chkSize);
 
   // 7. Líneas pautadas: 10 en media hoja; si hay más texto, la nota ocupa la hoja A5 entera
-  const firstOff=geoC?50.8:46.2;
+  const firstOff=colabList.length?50.8:46.2;
   const firstLineY=y+firstOff;
   const stepY=(halfH-2.5-firstOff)/9;
   const bottomLimit=y+h-2.5;
@@ -1228,10 +1209,6 @@ function drawServicioFicha(doc, r, x, y, w, h, lines, fullPage, halfH){
 }
 
 const NOTA_FONT=8;
-// Medidas A5 (mm) compartidas por PDF e impresión directa: cada nota ocupa EXACTAMENTE media hoja (105 mm)
-// true = todas las notas tienen exactamente la misma geometría (se reserva siempre la línea «Colabora»)
-const COLAB_SIEMPRE=true;
-const PAD=4.25, HALF=105, SLOT_H=99, NOTE_W=142, FULL_H=201.5, MARGIN_X=3;
 // Líneas de texto de la nota (actuación + filiados + vehículos) ya ajustadas al ancho
 function notaTextLines(doc, r, maxTextW){
   doc.setFont('helvetica','normal');
@@ -1294,33 +1271,38 @@ function exportPDFraw(share){
   if(!list.length){toast('No hay actuaciones para exportar',1);return}
   if(!window.jspdf){toast('No se cargó el generador de PDF. Comprueba la conexión.',1);return}
   const {jsPDF}=window.jspdf;
-  // A5 vertical (148x210 mm): 2 notas de servicio IDÉNTICAS en tamaño por hoja (105 mm cada una)
+  // Formato A5 vertical (148mm x 210mm) con 2 Notas de Servicio por hoja A5
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a5'});
-  try{doc.viewerPreferences({PrintScaling:'None'})}catch(e){}
-  const pageW=148;
-  const maxTextW=NOTE_W-4-1.6;
+  const pageW=148, pageH=210;
+  const marginX=3, marginTop=3, marginBottom=3, gap=4;
+  const slotW=pageW-marginX*2;
+  const slotH=(pageH-marginTop-marginBottom-gap)/2;
+
+  const fullH=pageH-marginTop-marginBottom;
+  const maxTextW=slotW-4-1.6;
   const pages=layoutNotas(list, r=>notaTextLines(doc,r,maxTextW));
 
   pages.forEach((pg,pi)=>{
     if(pi>0)doc.addPage('a5','portrait');
     if(pg.full){
-      // Nota larga: ocupa la hoja A5 entera
+      // Nota larga: ocupa la hoja A5 entera con líneas hasta abajo
       const {r,lines}=pg.items[0];
-      let rest=drawServicioFicha(doc, r, MARGIN_X, PAD, NOTE_W, FULL_H, lines, true, SLOT_H);
+      let rest=drawServicioFicha(doc, r, marginX, marginTop, slotW, fullH, lines, true, slotH);
       while(rest.length){
         doc.addPage('a5','portrait');
-        rest=drawContinuacion(doc, r, rest, MARGIN_X, PAD, NOTE_W, FULL_H);
+        rest=drawContinuacion(doc, r, rest, marginX, marginTop, slotW, fullH);
       }
     }else{
       pg.items.forEach(({r,lines},slotIdx)=>{
-        const y=PAD+slotIdx*HALF;
-        drawServicioFicha(doc, r, MARGIN_X, y, NOTE_W, SLOT_H, lines, false, SLOT_H);
-        // Línea discontinua de corte exactamente en el centro de la hoja
+        const y=marginTop+slotIdx*(slotH+gap);
+        drawServicioFicha(doc, r, marginX, y, slotW, slotH, lines, false, slotH);
+        // Línea discontinua de corte entre las 2 notas de la misma hoja A5
         if(slotIdx===0){
+          const sepY=marginTop+slotH+gap/2;
           doc.setDrawColor(0,0,0);
           doc.setLineDashPattern([1.6,1.6],0);
           doc.setLineWidth(0.35);
-          doc.line(MARGIN_X+2, HALF, pageW-MARGIN_X-2, HALF);
+          doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
           doc.setLineDashPattern([],0);
         }
       });
@@ -1330,130 +1312,6 @@ function exportPDFraw(share){
   const blob=doc.output('blob'),nombre=nombreBase()+'.pdf';
   mostrarPDF(blob,nombre);
 }
-
-/* ===== Impresión directa (HTML con @page A5): misma maquetación que el PDF, en mm ===== */
-const pTxt=(x,base,fs,text,o={})=>{
-  const fh=fs*0.3528, top=base-0.85*fh, w=o.w||60, al=o.align||'left';
-  const left=al==='center'?x-w/2:(al==='right'?x-w:x);
-  return `<div class="pt" style="left:${mmv(left)};top:${mmv(top)};width:${mmv(w)};font-size:${fs}pt;line-height:${mmv(fh)};text-align:${al};${o.bold?'font-weight:700;':''}">${esc(text)}</div>`;
-};
-const mmv=n=>(Math.round(n*100)/100)+'mm';
-const pField=(x1,x2,base,text,fs,align,pad)=>{
-  const fh=fs*0.3528, top=(base-0.3)-0.85*fh, bottom=base+0.5;
-  return `<div class="pf" style="left:${mmv(x1)};width:${mmv(x2-x1)};top:${mmv(top)};height:${mmv(bottom-top)};font-size:${fs}pt;line-height:${mmv(fh)};text-align:${align||'center'};padding-left:${mmv(pad||0)}">${esc(text)}</div>`;
-};
-const pRect=(x,y,w,h,st)=>`<div class="pbox" style="left:${mmv(x)};top:${mmv(y)};width:${mmv(w)};height:${mmv(h)};${st}"></div>`;
-function fitFs(doc,txt,maxW,fs,min,step){
-  if(!doc||!txt)return fs;
-  doc.setFont('helvetica','normal');
-  while(fs>min){doc.setFontSize(fs);if(doc.getTextWidth(txt)<=maxW)break;fs-=step}
-  return fs;
-}
-function ruledHTML(lines,first,step,n,L,IW){
-  let o='';
-  for(let i=0;i<n;i++){
-    const ly=first+i*step;
-    o+=`<div class="pr" style="left:${mmv(L)};width:${mmv(IW)};top:${mmv(ly-step)};height:${mmv(step)}"><span>${esc(lines[i]||'')}</span></div>`;
-  }
-  return o;
-}
-function noteHTML(doc,r,lines,full,y0){
-  const L=2,R=NOTE_W-2,IW=R-L,cx=NOTE_W/2+4.5,h=full?FULL_H:SLOT_H;
-  const colabList=Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[]);
-  const hasC=COLAB_SIEMPRE||colabList.length>0;
-  let s='';
-  s+=`<img class="pimg" src="${LOGO_PLV_LEFT}" style="left:${mmv(L)};top:${mmv(4.2)};width:37.5mm;height:10.8mm" alt="">`;
-  s+=`<img class="pimg" src="${LOGO_VLC_RIGHT}" style="left:${mmv(R-13.2)};top:${mmv(3.9)};width:12.2mm;height:10.6mm" alt="">`;
-  s+=pTxt(cx,5.2,12,'NOTA DE SERVICIO',{align:'center',bold:1,w:80});
-  const sire=(r.sire&&r.sire!=='-')?String(r.sire):'';
-  s+=pTxt(cx-16,14.2,9.5,'SIRE:',{bold:1,w:14});
-  s+=pField(cx+1.5-14,cx+1.5+14,14.2,sire,8.5,'center');
-  const row2=21.2;
-  s+=pTxt(L,row2,8.5,'Indicativo:');
-  const indC=L+21.15, indL2=indC+6.5;
-  s+=pField(indC-6.5,indL2,row2,String(r.unidad||''),8.5,'center');
-  const turX=indL2+2.5, turL1=turX+9.5, turL2=turL1+12.5;
-  s+=pTxt(turX,row2,8.5,'Turno:');
-  s+=pField(turL1,turL2,row2,'NOCHE',8.5,'center');
-  const polX=turL2+2.5, diaX=R-24, polL1=polX+6.2, polL2=diaX-2.5;
-  s+=pTxt(polX,row2,8.5,'Pol:');
-  const polTxt=(r.indicativos||[]).join(' / ');
-  s+=pField(polL1,polL2,row2,polTxt,fitFs(doc,polTxt,polL2-polL1-2,8,5.2,0.25),'center');
-  if(hasC){
-    const ct=colabList.join(' / '), cs=polX+12.5, cw=Math.max(3,polL2-cs);
-    s+=pTxt(polX,row2+4.2,7.5,'Colabora:');
-    s+=pField(cs-0.5,cs-0.5+cw,row2+4.0,ct,fitFs(doc,ct,cw-1,7.2,4.8,0.2),'left',0.5);
-  }
-  s+=pTxt(diaX,row2,8.5,'Dia:');
-  s+=pField(diaX+5.5,R,row2,fEScorta(r.fechaISO),7.5,'center');
-  const barY=hasC?28.8:23.8;
-  s+=pRect(L,barY,IW,3.6,'background:#808080;border:0.4mm solid #232323;');
-  const row3=hasC?38.2:33.2, hfX=R-29.5, hiX=hfX-32.5;
-  s+=pTxt(L,row3,8.2,'Calle:');
-  s+=pField(L+8.5,hiX-2,row3,String(r.lugar||''),8.2,'left',1);
-  s+=pTxt(hiX,row3,8.2,'Hora Inicio:');
-  s+=pField(hiX+15.5,hfX-2,row3,String(r.hi||''),8.2,'center');
-  s+=pTxt(hfX,row3,8.2,'Hora Fin:');
-  s+=pField(hfX+12.5,R,row3,(r.hf&&r.hf!=='--:--')?String(r.hf):'',8.2,'center');
-  const row4=hasC?44.0:39.4;
-  s+=pRect(L+1.2,row4-2.2,2.7,2.7,'border:0.3mm solid #000;');
-  s+=pTxt(L+5.5,row4,8.3,'Comunicado a POLO');
-  const exX=R-46;
-  s+=pTxt(exX,row4,8.3,'Genera Horas Extras: SI',{w:40});
-  s+=pRect(exX+33.5,row4-2.2,2.7,2.7,'border:0.3mm solid #000;');
-  const first=hasC?50.8:46.2, step=(SLOT_H-2.5-first)/9;
-  const n=full?Math.floor((h-2.5-first)/step+1e-6)+1:10;
-  s+=ruledHTML(lines,first,step,n,L,IW);
-  return {html:`<div class="pn" style="left:${mmv(MARGIN_X)};top:${mmv(y0)};width:${mmv(NOTE_W)};height:${mmv(h)}">${s}</div>`,rest:lines.slice(n)};
-}
-function contHTML(r,lines,y0){
-  const L=2,R=NOTE_W-2,IW=R-L;
-  const sire=(r.sire&&r.sire!=='-')?' · SIRE: '+r.sire:'';
-  let s=pTxt(L,6,9,'NOTA DE SERVICIO (continuación) · '+String(r.unidad||'')+' · '+fEScorta(r.fechaISO)+sire,{bold:1,w:136});
-  const first=16, step=5.7, n=Math.floor((FULL_H-2.5-first)/step+1e-6)+1;
-  s+=ruledHTML(lines,first,step,n,L,IW);
-  return {html:`<div class="pn" style="left:${mmv(MARGIN_X)};top:${mmv(y0)};width:${mmv(NOTE_W)};height:${mmv(FULL_H)}">${s}</div>`,rest:lines.slice(n)};
-}
-function buildPrintHTML(list){
-  let md=null;
-  try{if(window.jspdf)md=new window.jspdf.jsPDF({unit:'mm',format:'a5'})}catch(e){}
-  const maxTextW=NOTE_W-4-1.6;
-  const linesOf=r=>md?notaTextLines(md,r,maxTextW):buildNotaBodyLines(r,95);
-  let html='';
-  layoutNotas(list,linesOf).forEach(pg=>{
-    if(pg.full){
-      const {r,lines}=pg.items[0];
-      const res=noteHTML(md,r,lines,true,PAD);
-      html+=`<section class="print-page">${res.html}</section>`;
-      let rest=res.rest;
-      while(rest.length){const c=contHTML(r,rest,PAD);html+=`<section class="print-page">${c.html}</section>`;rest=c.rest}
-    }else{
-      let inner='';
-      pg.items.forEach(({r,lines},i)=>{
-        inner+=noteHTML(md,r,lines,false,PAD+i*HALF).html;
-        if(i===0)inner+=`<div class="pcut" style="top:${mmv(HALF)}"></div>`;
-      });
-      html+=`<section class="print-page">${inner}</section>`;
-    }
-  });
-  return html;
-}
-function buildPrintRoot(){
-  const list=selectedRecords();
-  $('printRoot').innerHTML=list.length?buildPrintHTML(list):'<div style="padding:10mm;font:12pt Arial,sans-serif">No hay actuaciones para imprimir.</div>';
-}
-async function printA5(){
-  if(!selectedRecords().length){toast('No hay actuaciones para imprimir',1);return}
-  try{
-    buildPrintRoot();
-    await Promise.all([...$('printRoot').querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):null));
-  }catch(e){console.error(e);toast('Error al preparar la impresión: '+(e.message||e),1);return}
-  window.print();
-}
-// Ctrl+P / menú Imprimir de Chrome: también sale en A5 con las notas
-window.addEventListener('beforeprint',()=>{try{buildPrintRoot()}catch(e){console.error(e)}});
-window.addEventListener('afterprint',()=>{$('printRoot').innerHTML=''});
-[LOGO_PLV_LEFT,LOGO_VLC_RIGHT].forEach(src=>{const im=new Image();im.src=src}); // precarga logos
 function exportCSV(){
   const list=selectedRecords();if(!list.length){toast('No hay actuaciones para exportar',1);return}
   const h=['Fecha','Turno','Unidad','Indicativos','Hora inicio','Hora fin','Lugar','SIRE','Actuación','Personas filiadas','Vehículos'];
@@ -1483,8 +1341,6 @@ let temaActual='dark';try{temaActual=localStorage.getItem('parte_tema')||'dark'}
 $('themeToggle').onclick=()=>{temaActual=temaActual==='dark'?'light':'dark';try{localStorage.setItem('parte_tema',temaActual)}catch(e){}aplicarTema(temaActual)};
 
 $('pdf').onclick=()=>exportPDF();
-$('printA5').onclick=()=>printA5();
-$('pdfPrintBtn').onclick=()=>{$('pdfModal').classList.remove('on');printA5()};
 $('fichaPreviewClose').onclick=()=>$('fichaPreviewModal').classList.remove('on');
 $('fichaPreviewPdf').onclick=()=>{$('fichaPreviewModal').classList.remove('on');exportPDF()};
 
@@ -1677,6 +1533,25 @@ render();
     showLoggedOut();
   }
 })();
+
+/* Mantener pantalla encendida automáticamente (Screen Wake Lock API) */
+let wakeLock = null;
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (err) {
+    console.warn('Wake Lock no disponible:', err);
+  }
+}
+requestWakeLock();
+['click', 'touchstart', 'focusin', 'keydown'].forEach(ev => {
+  document.addEventListener(ev, requestWakeLock, { passive: true });
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') requestWakeLock();
+});
 </script>
 </body>
 </html>
