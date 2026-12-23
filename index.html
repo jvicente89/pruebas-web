@@ -380,6 +380,8 @@ td.nw{white-space:nowrap}
 		<option>Vigilancia ocio nocturno - sin novedad</option>
 		<option>Vigilancia discrepcional edificio publico - sin novedad</option>
 		<option>Vigilancia vehículos mal estacionados - sin novedad</option>
+		<option>Vigilancia conciertos Marina - sin novedad</option>
+		<option>Vigilancia feria/circo - sin novedad</option>
 		  <!-- MOLESTIAS -->
 		<option>Moletias por ruido - Personada la patrulla se le indica de las molestias causadas cesando estos</option>
 	    <option>Molestias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
@@ -582,6 +584,19 @@ $('signUp').onclick=async()=>{
 $('signOut').onclick=async()=>{await sb.auth.signOut();showLoggedOut();};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fES=iso=>iso?iso.split('-').reverse().join('/'):'';
+function isoToDMY(v){
+  if(!v)return '';
+  const s=String(v).trim();
+  const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m?`${m[3]}/${m[2]}/${m[1]}`:s;
+}
+function dmyToISO(v){
+  const s=String(v||'').trim();
+  const m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if(!m)return s;
+  const dd=m[1].padStart(2,'0'),mm=m[2].padStart(2,'0'),yyyy=m[3];
+  return `${yyyy}-${mm}-${dd}`;
+}
 const fEScorta=iso=>iso?(()=>{const p=String(iso).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0].slice(-2):String(iso)})():'';
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500)}
@@ -678,11 +693,18 @@ function addFiliado(data={}){
     <input type="text" class="f-doc" placeholder="DNI / NIE / Pasaporte" value="${esc(data.doc||'')}">
     <label>Dirección</label>
     <input type="text" class="f-dir" placeholder="Dirección" value="${esc(data.dir||'')}">
-    <label>Fecha nacimiento</label>
-    <input type="date" class="f-fnac" value="${esc(data.fnac||'')}">
+    <label>Fecha nacimiento (dd/mm/aaaa)</label>
+    <input type="text" class="f-fnac" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" value="${esc(isoToDMY(data.fnac||''))}">
     <label>Teléfono</label>
     <input type="tel" class="f-tel" placeholder="Teléfono" value="${esc(data.tel||'')}">
   `;
+  const fnacInput=card.querySelector('.f-fnac');
+  fnacInput.addEventListener('input',e=>{
+    let v=e.target.value.replace(/\D/g,'').slice(0,8);
+    if(v.length>4)v=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);
+    else if(v.length>2)v=v.slice(0,2)+'/'+v.slice(2);
+    e.target.value=v;
+  });
   card.querySelector('.btn-del-fil').onclick=()=>{card.remove();renumberFiliados()};
   $('filiadosContainer').appendChild(card);
   renumberFiliados();
@@ -696,7 +718,7 @@ const getFiliados=()=>[...$('filiadosContainer').children].map(card=>({
   nombre:card.querySelector('.f-nombre').value.trim(),
   doc:card.querySelector('.f-doc').value.trim(),
   dir:card.querySelector('.f-dir').value.trim(),
-  fnac:card.querySelector('.f-fnac').value,
+  fnac:dmyToISO(card.querySelector('.f-fnac').value),
   tel:card.querySelector('.f-tel').value.trim()
 })).filter(p=>p.rol||p.nombre||p.doc||p.dir||p.fnac||p.tel);
 
@@ -1533,25 +1555,6 @@ render();
     showLoggedOut();
   }
 })();
-
-/* Mantener pantalla encendida automáticamente (Screen Wake Lock API) */
-let wakeLock = null;
-async function requestWakeLock() {
-  if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
-  try {
-    wakeLock = await navigator.wakeLock.request('screen');
-    wakeLock.addEventListener('release', () => { wakeLock = null; });
-  } catch (err) {
-    console.warn('Wake Lock no disponible:', err);
-  }
-}
-requestWakeLock();
-['click', 'touchstart', 'focusin', 'keydown'].forEach(ev => {
-  document.addEventListener(ev, requestWakeLock, { passive: true });
-});
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') requestWakeLock();
-});
 </script>
 </body>
 </html>
