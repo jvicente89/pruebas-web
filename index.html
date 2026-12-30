@@ -308,9 +308,9 @@ td.nw{white-space:nowrap}
 </style>
 </head>
 <body>
-<header>
+<header style="flex-wrap:wrap">
   <div><h1 style="display:inline">Parte Operativo Valencia</h1><span class="tag">TURNO: NOCHE</span></div>
-  <div style="display:flex;align-items:center;gap:10px"><button type="button" id="themeToggle" class="sm" aria-label="Cambiar tema">☀️ Claro</button><div id="clock"></div><div id="sessionBar"><span id="sessionEmail"></span><button type="button" id="signOut" class="sm">Salir</button></div></div>
+  <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px"><button type="button" id="verCuadrante" class="sm">📅 Cuadrante</button><button type="button" id="themeToggle" class="sm" aria-label="Cambiar tema">☀️ Claro</button><div id="clock"></div><div id="sessionBar"><span id="sessionEmail"></span><button type="button" id="signOut" class="sm">Salir</button></div></div>
 </header>
 
 <section id="authPanel">
@@ -1610,6 +1610,20 @@ if (campoActuacion) {
   window.addEventListener('pagehide', liberarBloqueoPantallaActuacion);
 }
 
+</script>
+<div id="cuadranteCapa" style="display:none;position:fixed;inset:0;z-index:100;flex-direction:column;background:#0d1119;padding-top:env(safe-area-inset-top,0px)">
+  <button type="button" id="cerrarCuadrante" style="margin:8px">← Volver al parte</button>
+  <iframe id="cuadranteMarco" title="Cuadrante" allow="clipboard-write" style="flex:1;width:100%;border:0;min-height:0"></iframe>
+</div>
+<script>
+(function(){
+  var capa=document.getElementById('cuadranteCapa'),marco=document.getElementById('cuadranteMarco');
+  document.getElementById('verCuadrante').onclick=function(){
+    if(!marco.getAttribute('src'))marco.src='cuadrante.html';
+    capa.style.display='flex';
+  };
+  document.getElementById('cerrarCuadrante').onclick=function(){capa.style.display='none'};
+})();
 </script>
 </body>
 </html>
