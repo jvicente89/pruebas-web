@@ -129,8 +129,33 @@
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 10px;
     }
+    .picker-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .picker-backdrop.open { display: flex; }
+    .picker-box {
+      width: 100%;
+      max-width: 340px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+    }
+    .picker-box h3 { margin: 0 0 4px; font-size: 1rem; }
+    .picker-meta { color: var(--muted); font-size: 0.82rem; margin-bottom: 12px; }
+    .picker-box select { width: 100%; padding: 10px; font-size: 0.95rem; margin-bottom: 12px; }
+    .picker-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    .picker-actions .primary { background: var(--accent); color: #061224; border-color: var(--accent); font-weight: 700; }
     @media print {
-      .controls, header button, select, a.back-link { display: none; }
+      .controls, header button, select, a.back-link, .picker-backdrop { display: none; }
       body { background: #fff; color: #000; padding: 0; }
       .card, .table-wrap { border-color: #999; background: #fff; }
       .sticky-col, thead th { background: #eee; color: #000; }
@@ -141,7 +166,7 @@
   <header>
     <div>
       <h1>Cuadrante Mensual — Cadencia A</h1>
-      <div class="sub">7-40 Mando fijo · Malva 50 / 7-50..7-53 · Retén 21.697 → 22.559 → 814.119 · C cuenta como operativo · Cola P persistente</div>
+      <div class="sub">7-40 Mando fijo · Malva 50 / 7-50..7-53 · Retén 21.697 → 22.559 → 814.119 · Pulsa cualquier celda para elegir en desplegable</div>
     </div>
     <div class="controls">
       <a class="back-link" href="../index.html">← Partes</a>
@@ -180,6 +205,29 @@
 
   <section id="daySummary" class="day-summary"></section>
 
+  <div id="cellPicker" class="picker-backdrop" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="picker-box">
+      <h3 id="pickerTitle">Cambiar estado</h3>
+      <div id="pickerMeta" class="picker-meta"></div>
+      <label for="pickerSelect" style="display:block;font-size:0.82rem;color:var(--muted);margin-bottom:6px;">Selecciona opción</label>
+      <select id="pickerSelect">
+        <option value="__AUTO">Automático (según ciclo / NIP)</option>
+        <option value="SRV">SRV — Servicio / Binomio</option>
+        <option value="C">C — Cambio (cuenta como operativo)</option>
+        <option value="LAR">LAR — Asuntos / Licencias</option>
+        <option value="FH">FH — Festivo / Compensación</option>
+        <option value="J">J — Justificada</option>
+        <option value="B">B — Baja</option>
+        <option value="VAC">VAC / — — Sin marcar</option>
+      </select>
+      <div class="picker-actions">
+        <button type="button" id="pickerSetT">Marcar día como T</button>
+        <button type="button" id="pickerCancel">Cancelar</button>
+        <button type="button" id="pickerSave" class="primary">Guardar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const AGENTS = [
       { nip: "17.472", role: "mando", inactiveDefault: false },
@@ -203,12 +251,11 @@
       "Enero","Febrero","Marzo","Abril","Mayo","Junio",
       "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
     ];
-    const STATES = ["SRV", "C", "LAR", "FH", "J", "B", "VAC"];
     const STORAGE_KEY = "cuadrante_cadencia_a_v3";
-
     const ANCHOR_DATE = new Date(2027, 0, 1);
 
     let state = loadState();
+    let activePicker = null;
 
     function loadState() {
       try {
@@ -363,6 +410,25 @@
       return { results, queue, waiting };
     }
 
+    function openPicker(dateStr, nip) {
+      activePicker = { dateStr, nip };
+      const key = `${dateStr}|${nip}`;
+      const cycle = getCycle(dateStr);
+      const override = state.cellOverrides[key];
+
+      document.getElementById("pickerTitle").textContent = `NIP ${nip}`;
+      document.getElementById("pickerMeta").textContent = `Fecha: ${dateStr} · Ciclo actual: ${cycle}`;
+      document.getElementById("pickerSelect").value = override || "__AUTO";
+      document.getElementById("pickerSetT").style.display = cycle === "D" ? "inline-block" : "none";
+      document.getElementById("cellPicker").classList.add("open");
+      document.getElementById("pickerSelect").focus();
+    }
+
+    function closePicker() {
+      activePicker = null;
+      document.getElementById("cellPicker").classList.remove("open");
+    }
+
     function render() {
       const yearSel = document.getElementById("yearSelect");
       const monthSel = document.getElementById("monthSelect");
@@ -455,18 +521,7 @@
       });
 
       table.querySelectorAll("[data-date]").forEach(el => {
-        el.onclick = () => {
-          const ds = el.dataset.date;
-          const nip = el.dataset.nip;
-          const agent = AGENTS.find(a => a.nip === nip);
-          if (getCycle(ds) === "D") return;
-          const key = `${ds}|${nip}`;
-          const cur = state.cellOverrides[key] || (agent.inactiveDefault ? "VAC" : "SRV");
-          const next = STATES[(STATES.indexOf(cur) + 1) % STATES.length];
-          state.cellOverrides[key] = next;
-          saveState();
-          render();
-        };
+        el.onclick = () => openPicker(el.dataset.date, el.dataset.nip);
       });
 
       const summary = document.getElementById("daySummary");
@@ -495,6 +550,33 @@
         </div>
       `;
     }
+
+    document.getElementById("pickerCancel").onclick = closePicker;
+    document.getElementById("cellPicker").onclick = e => { if (e.target.id === "cellPicker") closePicker(); };
+    document.getElementById("pickerSetT").onclick = () => {
+      if (!activePicker) return;
+      state.cycleOverrides[activePicker.dateStr] = "T";
+      const val = document.getElementById("pickerSelect").value;
+      const key = `${activePicker.dateStr}|${activePicker.nip}`;
+      if (val === "__AUTO") delete state.cellOverrides[key];
+      else state.cellOverrides[key] = val;
+      saveState();
+      closePicker();
+      render();
+    };
+    document.getElementById("pickerSave").onclick = () => {
+      if (!activePicker) return;
+      const val = document.getElementById("pickerSelect").value;
+      const key = `${activePicker.dateStr}|${activePicker.nip}`;
+      if (getCycle(activePicker.dateStr) === "D" && val !== "__AUTO") {
+        state.cycleOverrides[activePicker.dateStr] = "T";
+      }
+      if (val === "__AUTO") delete state.cellOverrides[key];
+      else state.cellOverrides[key] = val;
+      saveState();
+      closePicker();
+      render();
+    };
 
     document.getElementById("yearSelect").onchange = e => { state.year = Number(e.target.value); saveState(); render(); };
     document.getElementById("monthSelect").onchange = e => { state.month = Number(e.target.value); saveState(); render(); };
