@@ -177,6 +177,9 @@
     .tr-selected td.cell {
       box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent);
     }
+    thead th[data-day] { cursor: pointer; }
+    thead th.day-selected { background: var(--sticky-sel-bg); color: var(--sticky-sel-txt); }
+    .mi-binomio { background: var(--sticky-sel-bg); color: var(--sticky-sel-txt); border-radius: 6px; }
     .td-cycle { cursor: pointer; font-weight: 700; }
     .td-cycle.T { color: var(--cycle-t); }
     .td-cycle.D { color: var(--cycle-d-txt); background: var(--cycle-d-bg); }
@@ -309,6 +312,7 @@
     .opt-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45); }
     .opt-title { font-size: 0.98rem; font-weight: 800; color: #f8fafc; }
     .opt-desc { font-size: 0.82rem; color: #cbd5e1; }
+    .opt-p    { background: #4a220c; border-color: #9a3412; }
     .opt-srv  { background: #0c2c4a; border-color: #1d5b8a; }
     .opt-c    { background: #0a3638; border-color: #156e70; }
     .opt-lar  { background: #2d1b4e; border-color: #5b3a94; }
@@ -395,6 +399,10 @@
         <button type="button" class="opt-card opt-srv" data-val="SRV">
           <span class="opt-title">S · Servicio</span>
           <span class="opt-desc">Operativo normal (entra en binomio)</span>
+        </button>
+        <button type="button" class="opt-card opt-p" data-val="P">
+          <span class="opt-title">P · Pico a mano</span>
+          <span class="opt-desc">Cuenta en la secuencia de picos</span>
         </button>
         <button type="button" class="opt-card opt-c" data-val="C">
           <span class="opt-title">C · Cambio</span>
@@ -619,7 +627,7 @@
       const allNips = AGENTS.map(a => a.nip);
       let queue = allNips.filter(n => n !== "17.472");
       let waiting = [];
-      let lastPico = null; // pico del último día de servicio: no puede repetir
+      let lastPicos = []; // picos del último día de servicio: no pueden repetir
       const results = {};
 
       const weekPairCountsByWeek = {};
@@ -670,12 +678,24 @@
 
             const retenNip = RETEN_CHAIN.find(nip => isOperativeState(baseStates[nip])) || null;
 
+            // El mando del día (titular o quien le releve) nunca va de pico, tampoco a mano
+            const presente = n => n !== retenNip && (isOperativeState(baseStates[n]) || baseStates[n] === "P");
+            const mandoDia = MANDO_CHAIN.find(presente) || allNips.find(presente);
+            if (baseStates[mandoDia] === "P") baseStates[mandoDia] = "SRV";
+
             const operativeNips = AGENTS
               .filter(a => a.nip !== retenNip && isOperativeState(baseStates[a.nip]))
               .map(a => a.nip);
 
             const mandoNip = MANDO_CHAIN.find(nip => operativeNips.includes(nip)) || operativeNips[0] || null;
             const hasPrimaryMando = mandoNip === "17.472";
+
+            // Picos puestos a mano: cuentan como turno y pasan al final de la cola
+            const manualPicos = AGENTS.map(a => a.nip).filter(n => baseStates[n] === "P");
+            manualPicos.forEach(n => {
+              queue = queue.filter(x => x !== n).concat(n);
+              waiting = waiting.filter(x => x !== n);
+            });
 
             AGENTS.forEach(a => {
               const baseSt = baseStates[a.nip];
@@ -686,12 +706,24 @@
               }
             });
 
+            manualPicos.forEach(n => { dayMap[n].ind = "P"; dayMap[n].manual = true; });
+
             const nonMandoOperative = operativeNips.filter(n => n !== mandoNip);
             // Cola única de picos: nadie pierde su sitio (tampoco estando de retén).
             // Va el primero disponible y pasa al final; quien no puede, queda delante.
             let picoNip = null;
             if (operativeNips.length >= 2 && operativeNips.length % 2 === 1) {
-              const idx = queue.findIndex(n => n !== lastPico && nonMandoOperative.includes(n));
+              // Quien tiene pico a mano el siguiente día de servicio se evita hoy
+              const sig = new Date(y, m, d);
+              let sigStr = "";
+              for (let i = 0; i < 14; i++) {
+                sig.setDate(sig.getDate() + 1);
+                sigStr = fmtDate(sig.getFullYear(), sig.getMonth(), sig.getDate());
+                if (getCycle(sigStr) === "T") break;
+              }
+              const puede = n => !lastPicos.includes(n) && nonMandoOperative.includes(n);
+              let idx = queue.findIndex(n => puede(n) && state.cellOverrides[`${sigStr}|${n}`] !== "P");
+              if (idx === -1) idx = queue.findIndex(puede);
               if (idx !== -1) {
                 picoNip = queue[idx];
                 // La baja no deja pico pendiente: si le llega estando de baja, pierde el turno
@@ -707,7 +739,7 @@
               }
             }
 
-            lastPico = picoNip;
+            lastPicos = manualPicos.concat(picoNip || []);
 
             if (picoNip) {
               dayMap[picoNip].st = "P";
@@ -835,6 +867,17 @@
       if (!activePicker) return;
       const { dateStr, nip } = activePicker;
       const key = `${dateStr}|${nip}`;
+
+      if (val === "P") {
+        const [y, m] = dateStr.split("-").map(Number);
+        const celdas = state.cellOverrides, ciclos = state.cycleOverrides;
+        state.cellOverrides = { ...celdas, [key]: "P" };
+        state.cycleOverrides = getCycle(dateStr) === "D" ? { ...ciclos, [dateStr]: "T" } : ciclos;
+        const estado = computeYearUpTo(y, m - 1).results[dateStr][nip].st;
+        state.cellOverrides = celdas;
+        state.cycleOverrides = ciclos;
+        if (estado !== "P") { alert(`El NIP ${nip} está de mando ese día y no puede ir de pico.`); return; }
+      }
 
       if (val === "FH") {
         const motivo = motivoNoFH(dateStr, key);
@@ -1093,7 +1136,7 @@
           const operativos = Object.values(dia).filter(c => ["SRV", "C", "P"].includes(c.st)).length;
           libres = String(Math.max(0, operativos - 6)).padStart(2, "0");
         }
-        html += `<th><span title="FH disponibles" style="display:block;min-height:1.2em;color:#f59e0b">${libres}</span>${d}<br><span style="font-weight:400;color:var(--muted)">${wd}</span></th>`;
+        html += `<th data-day='${d}' class='${d === Number(daySel.value) ? "day-selected" : ""}' title='Ver binomios del día'><span title="FH disponibles" style="display:block;min-height:1.2em;color:#f59e0b">${libres}</span>${d}<br><span style="font-weight:400;color:var(--muted)">${wd}</span></th>`;
       }
       html += "</tr></thead><tbody>";
 
@@ -1115,7 +1158,7 @@
           const label = cell.st === "VAC" ? "—" : cell.st;
           const mandoMark = cell.isMando ? " ★" : "";
           const changeSub = (cell.baseSt === "C" && cell.st !== "C") ? " (C)" : "";
-          html += `<td class='cell st-${cell.st}' data-date='${dateStr}' data-nip='${agent.nip}'>${label}${mandoMark}<span class='ind'>${cell.ind || ""}${changeSub}</span></td>`;
+          html += `<td class='cell st-${cell.st}' data-date='${dateStr}' data-nip='${agent.nip}'>${label}${mandoMark}${cell.manual ? " ✎" : ""}<span class='ind'>${cell.ind || ""}${changeSub}</span></td>`;
         }
         html += "</tr>";
       });
@@ -1128,6 +1171,14 @@
           const nip = el.dataset.selectNip;
           selectedNip = (selectedNip === nip) ? null : nip;
           render();
+        };
+      });
+
+      table.querySelectorAll("[data-day]").forEach(el => {
+        el.onclick = () => {
+          daySel.value = el.dataset.day;
+          render();
+          document.getElementById("daySummary").scrollIntoView({ behavior: "smooth", block: "start" });
         };
       });
 
@@ -1163,7 +1214,7 @@
       summary.innerHTML = `
         <div class="card">
           <h2>Binomios — ${selDate}</h2>
-          ${ordenarInds(byInd).map(([k, v]) => `<div><strong>${k}:</strong> ${v.join(" · ")}</div>`).join("") || "<div>Sin binomios (Descanso)</div>"}
+          ${ordenarInds(byInd).map(([k, v]) => `<div style="padding:6px 8px" class="${v.some(x => x.split(" ")[0] === selectedNip) ? "mi-binomio" : ""}"><strong>${k}:</strong> ${v.join(" con ")}</div>`).join("") || "<div>Sin binomios (Descanso)</div>"}
         </div>
         <div class="card">
           <h2>Picos, Retén y Novedades</h2>
