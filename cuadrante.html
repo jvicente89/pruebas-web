@@ -672,32 +672,23 @@
             });
 
             const nonMandoOperative = operativeNips.filter(n => n !== mandoNip);
-            const queuePool = allNips.filter(n => n !== "17.472" && n !== retenNip);
-            queue = queue.filter(n => queuePool.includes(n));
-            queuePool.forEach(n => { if (!queue.includes(n)) queue.push(n); });
-            waiting = waiting.filter(n => queuePool.includes(n));
-
+            // Cola única de picos: nadie pierde su sitio (tampoco estando de retén).
+            // Va el primero disponible y pasa al final; quien no puede, queda delante.
             let picoNip = null;
             if (operativeNips.length >= 2 && operativeNips.length % 2 === 1) {
-              const waitIdx = waiting.findIndex(n => n !== lastPico && nonMandoOperative.includes(n));
-              if (waitIdx !== -1) {
-                picoNip = waiting.splice(waitIdx, 1)[0];
-              } else {
-                const rotated = [];
-                for (let i = 0; i < queue.length; i++) {
-                  const cand = queue[i];
-                  if (cand !== lastPico && nonMandoOperative.includes(cand) && !picoNip) {
-                    picoNip = cand;
-                  } else {
-                    if (!nonMandoOperative.includes(cand) && !waiting.includes(cand)) {
-                      waiting.push(cand);
-                    }
-                    rotated.push(cand);
-                  }
-                }
-                if (picoNip) {
-                  queue = rotated.filter(n => n !== picoNip).concat(picoNip);
-                }
+              const idx = queue.findIndex(n => n !== lastPico && nonMandoOperative.includes(n));
+              if (idx !== -1) {
+                picoNip = queue[idx];
+                // La baja no deja pico pendiente: si le llega estando de baja, pierde el turno
+                const deBaja = queue.slice(0, idx).filter(n => baseStates[n] === "B");
+                queue.slice(0, idx).forEach(n => {
+                  if (!nonMandoOperative.includes(n) && !waiting.includes(n)) waiting.push(n);
+                });
+                waiting = waiting.filter(n => n !== picoNip);
+                queue.splice(idx, 1);
+                queue = queue.filter(n => !deBaja.includes(n)).concat(deBaja);
+                waiting = waiting.filter(n => !deBaja.includes(n));
+                queue.push(picoNip);
               }
             }
 
