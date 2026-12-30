@@ -13,6 +13,14 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --thead-bg: #0b1324;
+      --sticky-bg: #132038;
+      --sticky-hover: #1d355e;
+      --sticky-sel-bg: #0c4a6e;
+      --sticky-sel-txt: #7dd3fc;
+      --cycle-t: #86efac;
+      --cycle-d-bg: #111827;
+      --cycle-d-txt: #9ca3af;
       --ok: #166534;
       --ok-txt: #dcfce7;
       --pico: #9a3412;
@@ -27,7 +35,48 @@
       --aus-txt: #fef9c3;
       --desc: #1f2937;
       --desc-txt: #9ca3af;
+      --chip-next-border: #fb923c;
+      --chip-next-txt: #fed7aa;
+      --chip-wait-txt: #fde047;
+      --row-hover: rgba(56, 189, 248, 0.08);
     }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --thead-bg: #e2e8f0;
+      --sticky-bg: #f1f5f9;
+      --sticky-hover: #e0f2fe;
+      --sticky-sel-bg: #bae6fd;
+      --sticky-sel-txt: #0369a1;
+      --cycle-t: #15803d;
+      --cycle-d-bg: #e2e8f0;
+      --cycle-d-txt: #475569;
+      --ok: #dcfce7;
+      --ok-txt: #14532d;
+      --pico: #ffedd5;
+      --pico-txt: #7c2d12;
+      --reten: #e0e7ff;
+      --reten-txt: #312e81;
+      --cambio: #cffafe;
+      --cambio-txt: #164e63;
+      --baja: #fee2e2;
+      --baja-txt: #7f1d1d;
+      --aus: #fef3c7;
+      --aus-txt: #78350f;
+      --desc: #e2e8f0;
+      --desc-txt: #475569;
+      --chip-next-border: #ea580c;
+      --chip-next-txt: #9a3412;
+      --chip-wait-txt: #854d0e;
+      --row-hover: rgba(2, 132, 199, 0.08);
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -35,6 +84,7 @@
       background: var(--bg);
       color: var(--text);
       padding: 16px;
+      transition: background 0.2s ease, color 0.2s ease;
     }
     header {
       display: flex;
@@ -82,10 +132,11 @@
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--panel-2);
+      color: var(--text);
       font-size: 0.78rem;
     }
-    .chip.next { border-color: #fb923c; color: #fed7aa; }
-    .chip.wait { border-style: dashed; color: #fde047; }
+    .chip.next { border-color: var(--chip-next-border); color: var(--chip-next-txt); font-weight: 700; }
+    .chip.wait { border-style: dashed; color: var(--chip-wait-txt); }
     .table-wrap {
       overflow: auto;
       background: var(--panel);
@@ -100,35 +151,35 @@
       text-align: center;
       white-space: nowrap;
     }
-    thead th { position: sticky; top: 0; background: #0b1324; z-index: 2; }
+    thead th { position: sticky; top: 0; background: var(--thead-bg); z-index: 2; }
     .sticky-col {
       position: sticky;
       left: 0;
-      background: #132038;
+      background: var(--sticky-bg);
       z-index: 3;
       text-align: left;
       font-weight: 600;
     }
-    thead .sticky-col { z-index: 4; background: #0b1324; }
+    thead .sticky-col { z-index: 4; background: var(--thead-bg); }
     .nip-btn {
       cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease;
     }
     .nip-btn:hover {
-      background: #1d355e;
+      background: var(--sticky-hover);
       color: var(--accent);
     }
     .nip-btn.selected-nip {
-      background: #0c4a6e;
-      color: #7dd3fc;
+      background: var(--sticky-sel-bg);
+      color: var(--sticky-sel-txt);
       box-shadow: inset 3px 0 0 var(--accent);
     }
     .tr-selected td.cell {
-      box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.45), inset 0 -1px 0 rgba(56, 189, 248, 0.45);
+      box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent);
     }
     .td-cycle { cursor: pointer; font-weight: 700; }
-    .td-cycle.T { color: #86efac; }
-    .td-cycle.D { color: #9ca3af; background: #111827; }
+    .td-cycle.T { color: var(--cycle-t); }
+    .td-cycle.D { color: var(--cycle-d-txt); background: var(--cycle-d-bg); }
     .cell { cursor: pointer; min-width: 68px; position: relative; }
     .st-SRV { background: var(--ok); color: var(--ok-txt); }
     .st-P   { background: var(--pico); color: var(--pico-txt); font-weight: 700; }
@@ -140,14 +191,14 @@
     .st-VAC { background: transparent; color: var(--muted); }
     .ind { display: block; font-size: 0.68rem; opacity: 0.92; }
 
-    /* Tarjeta contador individual (solo FH y Juicio) */
+    /* Tarjeta contador individual (FH, Juicio y Pico) */
     .nip-counter-panel {
       margin-top: 14px;
       background: var(--panel);
       border: 1px solid var(--accent);
       border-radius: 12px;
       padding: 14px;
-      box-shadow: 0 10px 25px rgba(2, 6, 23, 0.45);
+      box-shadow: 0 10px 25px rgba(2, 6, 23, 0.18);
     }
     .nip-counter-head {
       display: flex;
@@ -176,10 +227,11 @@
       border-radius: 10px;
       padding: 12px 10px;
       text-align: center;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: var(--aus);
-      color: var(--aus-txt);
+      border: 1px solid var(--border);
     }
+    .stat-box.fh-box   { background: var(--aus); color: var(--aus-txt); }
+    .stat-box.j-box    { background: var(--baja); color: var(--baja-txt); }
+    .stat-box.pico-box { background: var(--pico); color: var(--pico-txt); }
     .stat-box .stat-val {
       font-size: 1.45rem;
       font-weight: 800;
@@ -202,7 +254,7 @@
     .picker-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.78);
+      background: rgba(2, 6, 23, 0.75);
       display: none;
       align-items: center;
       justify-content: center;
@@ -213,11 +265,11 @@
     .picker-box {
       width: 100%;
       max-width: 440px;
-      background: #081226;
-      border: 1px solid #1e3358;
+      background: var(--panel);
+      border: 1px solid var(--border);
       border-radius: 18px;
       padding: 20px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
     }
     .picker-head {
       display: flex;
@@ -226,18 +278,18 @@
       gap: 12px;
       margin-bottom: 16px;
     }
-    .picker-head h3 { margin: 0; font-size: 1.25rem; font-weight: 800; color: #f8fafc; }
-    .picker-meta { color: #60a5fa; font-size: 0.92rem; font-weight: 600; margin-top: 4px; }
+    .picker-head h3 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--text); }
+    .picker-meta { color: var(--accent); font-size: 0.92rem; font-weight: 600; margin-top: 4px; }
     .picker-close {
       background: transparent;
       border: none;
-      color: #94a3b8;
+      color: var(--muted);
       font-size: 1.45rem;
       line-height: 1;
       padding: 4px 8px;
       border-radius: 8px;
     }
-    .picker-close:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .picker-close:hover { color: var(--text); background: var(--row-hover); }
     .picker-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -253,9 +305,8 @@
       gap: 4px;
       transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
     }
-    .opt-card:hover { transform: translateY(-1px); border-color: #93c5fd; }
-    .opt-card.active { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45); }
-    .opt-card.wide { grid-column: 1 / -1; }
+    .opt-card:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .opt-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45); }
     .opt-title { font-size: 0.98rem; font-weight: 800; color: #f8fafc; }
     .opt-desc { font-size: 0.82rem; color: #cbd5e1; }
     .opt-srv  { background: #0c2c4a; border-color: #1d5b8a; }
@@ -287,13 +338,14 @@
   <header>
     <div>
       <h1>Cuadrante Mensual — Cadencia A</h1>
-      <div class="sub">7-40 siempre en binomio (nunca solo ni de pico) · Relevo de mando en lista · Sin mando pasa a 7-50 · Retén 21.697 → 22.559 → 814.119</div>
+      <div class="sub">7-40 siempre en binomio (nunca solo ni de pico) · Relevo de mando y retén en cadena · Rotación diaria y semanal de binomios e indicativos</div>
     </div>
     <div class="controls">
-      <a class="back-link" href="../index.html">← Partes</a>
+      <button id="backPartesBtn" type="button" class="back-link">← Parte de Servicios</button>
       <select id="yearSelect"></select>
       <select id="monthSelect"></select>
       <select id="daySummarySelect"></select>
+      <button id="themeBtn" type="button">☀️ Tema claro</button>
       <button id="toggleCycleBtn" type="button">Invertir ciclo 7×7</button>
       <button id="resetBtn" type="button">Restablecer</button>
       <button id="printBtn" type="button">Imprimir / PDF</button>
@@ -306,7 +358,7 @@
       <div id="queueBox" class="queue"></div>
     </div>
     <div class="card">
-      <h2>Leyenda (Haz clic en un NIP para ver FH y Juicio)</h2>
+      <h2>Leyenda (Haz clic en un NIP para ver FH, Juicio y Pico)</h2>
       <div class="queue">
         <span class="chip st-SRV">SRV (Binomio)</span>
         <span class="chip st-C">C (Cambio / cuenta)</span>
@@ -324,11 +376,12 @@
     <table id="gridTable"></table>
   </section>
 
-  <!-- CONTADOR INDIVIDUAL AL MARCAR EL NIP (SOLO FH Y JUICIO) -->
+  <!-- CONTADOR INDIVIDUAL AL MARCAR EL NIP (FH, JUICIO Y PICO) -->
   <section id="nipCounterPanel" class="nip-counter-panel" style="display:none;"></section>
 
   <section id="daySummary" class="day-summary"></section>
 
+  <!-- MODAL SELECTOR DE CASILLA -->
   <div id="cellPicker" class="picker-backdrop" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
     <div class="picker-box">
       <div class="picker-head">
@@ -379,6 +432,24 @@
     </div>
   </div>
 
+  <!-- MODAL PARTE DE SERVICIOS (SI NO EXISTE ARCHIVO EXTERNO O SE ABRE LOCAL) -->
+  <div id="partesModal" class="picker-backdrop" role="dialog" aria-modal="true" aria-labelledby="partesModalTitle">
+    <div class="picker-box" style="max-width:520px;">
+      <div class="picker-head">
+        <div>
+          <h3 id="partesModalTitle">Parte de Servicios</h3>
+          <div id="partesModalSub" class="picker-meta"></div>
+        </div>
+        <button type="button" class="picker-close" id="partesModalClose" aria-label="Cerrar">×</button>
+      </div>
+      <div id="partesModalBody" style="font-size:0.9rem; line-height:1.5; max-height:55vh; overflow-y:auto;"></div>
+      <div class="picker-footer" style="margin-top:16px;">
+        <button type="button" id="copyParteBtn">Copiar parte al portapapeles</button>
+        <button type="button" id="closeParteFooterBtn">Volver al cuadrante</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const AGENTS = [
       { nip: "17.472", role: "mando", inactiveDefault: false },
@@ -396,28 +467,37 @@
       { nip: "21.697", role: "reten", inactiveDefault: false }
     ];
 
+    const MANDO_CHAIN = ["17.472", "22.924", "21.562", "21.671", "22.559"];
     const RETEN_CHAIN = ["21.697", "22.559", "814.119"];
 
     const MONTHS = [
       "Enero","Febrero","Marzo","Abril","Mayo","Junio",
       "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
     ];
-    const STORAGE_KEY = "cuadrante_cadencia_a_v5";
+    const STORAGE_KEY = "cuadrante_cadencia_a_v7_2027";
+    const START_YEAR = 2027;
     const ANCHOR_DATE = new Date(2027, 0, 1);
 
     let state = loadState();
     let activePicker = null;
     let selectedNip = null;
     let statsScope = "month";
+    let lastComputedResults = {};
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.year || parsed.year < START_YEAR) parsed.year = START_YEAR;
+          if (typeof parsed.month !== "number") parsed.month = 0;
+          return parsed;
+        }
       } catch (_) {}
       return {
-        year: 2026,
-        month: 11,
+        year: START_YEAR,
+        month: 0,
+        theme: "dark",
         invertCycle: false,
         cycleOverrides: {},
         cellOverrides: {}
@@ -428,8 +508,24 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
     }
 
+    function applyTheme() {
+      const isLight = state.theme === "light";
+      document.body.classList.toggle("light-theme", isLight);
+      const btn = document.getElementById("themeBtn");
+      if (btn) btn.textContent = isLight ? "🌙 Tema oscuro" : "☀️ Tema claro";
+    }
+
     function fmtDate(y, m, d) {
       return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function getWeekKey(y, m, d) {
+      const dt = new Date(Date.UTC(y, m, d));
+      const dayNum = dt.getUTCDay() || 7;
+      dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+      return `${dt.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
     }
 
     function formatHumanDate(dateStr) {
@@ -461,9 +557,59 @@
       return "SRV";
     }
 
-    // Solo SRV (Servicio) y C (Cambio) cuentan como operativos que trabajan.
     function isOperativeState(st) {
       return st === "SRV" || st === "C";
+    }
+
+    function pairKey(a, b) {
+      return a < b ? `${a}|${b}` : `${b}|${a}`;
+    }
+
+    function buildOptimalPairs(pool, weekPairCounts, totalPairCounts, daySeed) {
+      const n = pool.length;
+      if (n < 2) return [];
+
+      const used = new Array(n).fill(false);
+      const pairs = [];
+      const startOffset = daySeed % n;
+
+      function backtrack(idx) {
+        if (pairs.length * 2 === n - (n % 2)) return true;
+
+        let first = -1;
+        for (let k = 0; k < n; k++) {
+          const cand = (startOffset + k) % n;
+          if (!used[cand]) { first = cand; break; }
+        }
+        if (first === -1) return true;
+
+        used[first] = true;
+
+        const candidates = [];
+        for (let j = 0; j < n; j++) {
+          if (j === first || used[j]) continue;
+          const pk = pairKey(pool[first], pool[j]);
+          const wCount = weekPairCounts[pk] || 0;
+          const tCount = totalPairCounts[pk] || 0;
+          const tie = ((first * 31 + j * 17 + daySeed) % 100) / 1000;
+          candidates.push({ j, score: wCount * 100 + tCount * 3 + tie });
+        }
+        candidates.sort((a, b) => a.score - b.score);
+
+        for (const c of candidates) {
+          used[c.j] = true;
+          pairs.push([pool[first], pool[c.j]]);
+          if (backtrack(idx + 1)) return true;
+          pairs.pop();
+          used[c.j] = false;
+        }
+
+        used[first] = false;
+        return false;
+      }
+
+      backtrack(0);
+      return pairs;
     }
 
     function computeYearUpTo(year, month) {
@@ -472,13 +618,25 @@
       let waiting = [];
       const results = {};
 
-      const startYear = Math.min(2026, year);
-      for (let y = startYear; y <= year; y++) {
-        const maxM = (y === year) ? month : 11;
+      const weekPairCountsByWeek = {};
+      const totalPairCounts = {};
+      const nipIndHistory = {};
+      allNips.forEach(n => { nipIndHistory[n] = {}; });
+
+      let dayCounter = 0;
+      const effectiveYear = Math.max(START_YEAR, year);
+
+      for (let y = START_YEAR; y <= effectiveYear; y++) {
+        const maxM = (y === effectiveYear) ? month : 11;
         for (let m = 0; m <= maxM; m++) {
           const daysInMonth = new Date(y, m + 1, 0).getDate();
           for (let d = 1; d <= daysInMonth; d++) {
+            dayCounter++;
             const dateStr = fmtDate(y, m, d);
+            const weekKey = getWeekKey(y, m, d);
+            if (!weekPairCountsByWeek[weekKey]) weekPairCountsByWeek[weekKey] = {};
+            const weekPairCounts = weekPairCountsByWeek[weekKey];
+
             const cycle = getCycle(dateStr);
             const dayMap = {};
 
@@ -495,11 +653,11 @@
 
             const retenNip = RETEN_CHAIN.find(nip => isOperativeState(baseStates[nip])) || null;
 
-            const operativeOrder = AGENTS
+            const operativeNips = AGENTS
               .filter(a => a.nip !== retenNip && isOperativeState(baseStates[a.nip]))
               .map(a => a.nip);
 
-            const mandoNip = operativeOrder[0] || null;
+            const mandoNip = MANDO_CHAIN.find(nip => operativeNips.includes(nip)) || operativeNips[0] || null;
             const hasPrimaryMando = mandoNip === "17.472";
 
             AGENTS.forEach(a => {
@@ -511,14 +669,14 @@
               }
             });
 
-            const nonMandoOperative = operativeOrder.filter(n => n !== mandoNip);
+            const nonMandoOperative = operativeNips.filter(n => n !== mandoNip);
             const queuePool = allNips.filter(n => n !== "17.472" && n !== retenNip);
             queue = queue.filter(n => queuePool.includes(n));
             queuePool.forEach(n => { if (!queue.includes(n)) queue.push(n); });
             waiting = waiting.filter(n => queuePool.includes(n));
 
             let picoNip = null;
-            if (operativeOrder.length >= 2 && operativeOrder.length % 2 === 1) {
+            if (operativeNips.length >= 2 && operativeNips.length % 2 === 1) {
               const waitIdx = waiting.findIndex(n => nonMandoOperative.includes(n));
               if (waitIdx !== -1) {
                 picoNip = waiting.splice(waitIdx, 1)[0];
@@ -546,38 +704,65 @@
               dayMap[picoNip].ind = "P";
             }
 
-            const pairPool = operativeOrder.filter(n => n !== picoNip);
-            const indicators = hasPrimaryMando
-              ? ["7-40", "Malva 50", "7-50", "7-51", "7-52", "7-53"]
-              : ["7-50", "Malva 50", "7-51", "7-52", "7-53"];
+            const pairPool = operativeNips.filter(n => n !== picoNip);
+            const freeIndicators = ["Malva 50", "7-50", "7-51", "7-52", "7-53"];
+            const mandoRestrictiveInd = hasPrimaryMando ? "7-40" : "7-50";
 
-            let idx = 0;
             if (mandoNip && dayMap[mandoNip].st !== "R") {
-              const mandoInd = indicators[0];
-              dayMap[mandoNip].ind = mandoInd;
-              const mandoPartner = pairPool.find(n => n !== mandoNip);
-              const remaining = pairPool.filter(n => n !== mandoNip && n !== mandoPartner);
-              if (mandoPartner) {
-                dayMap[mandoPartner].ind = mandoInd;
+              const others = pairPool.filter(n => n !== mandoNip);
+
+              let mandoPartner = null;
+              if (others.length > 0) {
+                others.sort((a, b) => {
+                  const pa = pairKey(mandoNip, a);
+                  const pb = pairKey(mandoNip, b);
+                  const sa = (weekPairCounts[pa] || 0) * 100 + (totalPairCounts[pa] || 0) * 3 + ((dayCounter + a.charCodeAt(0)) % 13);
+                  const sb = (weekPairCounts[pb] || 0) * 100 + (totalPairCounts[pb] || 0) * 3 + ((dayCounter + b.charCodeAt(0)) % 13);
+                  return sa - sb;
+                });
+                mandoPartner = others[0];
+                dayMap[mandoNip].ind = mandoRestrictiveInd;
+                dayMap[mandoPartner].ind = mandoRestrictiveInd;
+
+                const pk = pairKey(mandoNip, mandoPartner);
+                weekPairCounts[pk] = (weekPairCounts[pk] || 0) + 1;
+                totalPairCounts[pk] = (totalPairCounts[pk] || 0) + 1;
               }
-              idx = 1;
-              for (let i = 0; i < remaining.length; i += 2) {
-                const ind = indicators[idx] || `B-${idx + 1}`;
-                const a = remaining[i];
-                const b = remaining[i + 1];
-                if (a) dayMap[a].ind = ind;
-                if (b) dayMap[b].ind = ind;
-                idx++;
-              }
+
+              const remaining = others.filter(n => n !== mandoPartner);
+              const pairs = buildOptimalPairs(remaining, weekPairCounts, totalPairCounts, dayCounter);
+              const rotatedInds = freeIndicators.map((_, i) => freeIndicators[(i + dayCounter) % freeIndicators.length]);
+
+              pairs.forEach(([a, b], idx) => {
+                let chosenInd = rotatedInds[idx % rotatedInds.length];
+                let bestScore = Infinity;
+                for (const candInd of rotatedInds) {
+                  const score = (nipIndHistory[a][candInd] || 0) + (nipIndHistory[b][candInd] || 0);
+                  if (score < bestScore) {
+                    bestScore = score;
+                    chosenInd = candInd;
+                  }
+                }
+                dayMap[a].ind = chosenInd;
+                dayMap[b].ind = chosenInd;
+                nipIndHistory[a][chosenInd] = (nipIndHistory[a][chosenInd] || 0) + 1;
+                nipIndHistory[b][chosenInd] = (nipIndHistory[b][chosenInd] || 0) + 1;
+
+                const pk = pairKey(a, b);
+                weekPairCounts[pk] = (weekPairCounts[pk] || 0) + 1;
+                totalPairCounts[pk] = (totalPairCounts[pk] || 0) + 1;
+              });
             } else {
-              for (let i = 0; i < pairPool.length; i += 2) {
-                const ind = indicators[idx] || `B-${idx + 1}`;
-                const a = pairPool[i];
-                const b = pairPool[i + 1];
-                if (a) dayMap[a].ind = ind;
-                if (b) dayMap[b].ind = ind;
-                idx++;
-              }
+              const pairs = buildOptimalPairs(pairPool, weekPairCounts, totalPairCounts, dayCounter);
+              const rotatedInds = freeIndicators.map((_, i) => freeIndicators[(i + dayCounter) % freeIndicators.length]);
+              pairs.forEach(([a, b], idx) => {
+                const chosenInd = rotatedInds[idx % rotatedInds.length];
+                dayMap[a].ind = chosenInd;
+                dayMap[b].ind = chosenInd;
+                const pk = pairKey(a, b);
+                weekPairCounts[pk] = (weekPairCounts[pk] || 0) + 1;
+                totalPairCounts[pk] = (totalPairCounts[pk] || 0) + 1;
+              });
             }
 
             results[dateStr] = dayMap;
@@ -629,6 +814,99 @@
       render();
     }
 
+    function openParteDeServicios() {
+      const dayVal = Number(document.getElementById("daySummarySelect").value || 1);
+      const selDate = fmtDate(state.year, state.month, dayVal);
+      const dayData = lastComputedResults[selDate] || {};
+      const cycle = getCycle(selDate);
+
+      const byInd = {};
+      const picos = [];
+      const retenes = [];
+      const novedades = [];
+
+      AGENTS.forEach(a => {
+        const c = dayData[a.nip];
+        if (!c) return;
+        const label = `${a.nip}${c.isMando ? " (Mando)" : ""}${c.baseSt === "C" ? " [Cambio]" : ""}`;
+        if (c.ind && c.ind !== "R" && c.ind !== "P") {
+          byInd[c.ind] = byInd[c.ind] || [];
+          byInd[c.ind].push(label);
+        } else if (c.st === "P") {
+          picos.push(label);
+        } else if (c.st === "R") {
+          retenes.push(label);
+        } else if (c.st !== "D" && c.st !== "VAC") {
+          novedades.push(`${a.nip}: ${c.st}`);
+        }
+      });
+
+      document.getElementById("partesModalSub").textContent = `${formatHumanDate(selDate)} · Ciclo ${cycle}`;
+
+      const binomiosHtml = Object.entries(byInd).length
+        ? Object.entries(byInd).map(([ind, members]) => `
+            <div style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; background:var(--panel-2);">
+              <strong style="color:var(--accent);">${ind}:</strong> ${members.join(" · ")}
+            </div>
+          `).join("")
+        : `<div style="color:var(--muted);">Día de descanso (sin binomios activos).</div>`;
+
+      document.getElementById("partesModalBody").innerHTML = `
+        <div style="margin-bottom:10px;">
+          <div style="font-weight:700; margin-bottom:6px;">Binomios de Servicio</div>
+          ${binomiosHtml}
+        </div>
+        <div style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--panel-2); margin-bottom:6px;">
+          <strong>Pico:</strong> ${picos.join(", ") || "Ninguno"}
+        </div>
+        <div style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--panel-2); margin-bottom:6px;">
+          <strong>Retén:</strong> ${retenes.join(", ") || "Ninguno"}
+        </div>
+        <div style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--panel-2);">
+          <strong>Incidencias / Bajas / Permisos:</strong> ${novedades.join(" · ") || "Sin novedades"}
+        </div>
+      `;
+
+      document.getElementById("copyParteBtn").onclick = () => {
+        const lines = [
+          `PARTE DE SERVICIOS — ${formatHumanDate(selDate)} (${cycle})`,
+          "",
+          "BINOMIOS:",
+          ...(Object.entries(byInd).length
+            ? Object.entries(byInd).map(([k, v]) => `- ${k}: ${v.join(" / ")}`)
+            : ["- Sin binomios (Descanso)"]),
+          "",
+          `PICO: ${picos.join(", ") || "Ninguno"}`,
+          `RETÉN: ${retenes.join(", ") || "Ninguno"}`,
+          `NOVEDADES: ${novedades.join(", ") || "Sin novedades"}`
+        ];
+        navigator.clipboard?.writeText(lines.join("
+"));
+        const btn = document.getElementById("copyParteBtn");
+        btn.textContent = "✓ Copiado";
+        setTimeout(() => { btn.textContent = "Copiar parte al portapapeles"; }, 1800);
+      };
+
+      document.getElementById("partesModal").classList.add("open");
+    }
+
+    async function handleBackToPartes() {
+      const candidates = ["../index.html", "./index.html", "parte_servicios.html", "../parte_servicios.html"];
+      if (window.location.protocol !== "file:") {
+        for (const url of candidates) {
+          try {
+            const res = await fetch(url, { method: "HEAD" });
+            if (res.ok) {
+              window.location.href = url;
+              return;
+            }
+          } catch (_) {}
+        }
+      }
+      // Si no existe página externa o da error (ej. archivo local aislado), abre directamente el Parte de Servicios integrado
+      openParteDeServicios();
+    }
+
     function renderSelectedNipCounter() {
       const panel = document.getElementById("nipCounterPanel");
       if (!selectedNip) {
@@ -646,6 +924,7 @@
 
       let fhCount = 0;
       let juicioCount = 0;
+      let picoCount = 0;
 
       for (let m = startM; m <= endM; m++) {
         const daysInMonth = new Date(state.year, m + 1, 0).getDate();
@@ -657,6 +936,7 @@
           const st = dayData[selectedNip].st;
           if (st === "FH") fhCount++;
           else if (st === "J") juicioCount++;
+          else if (st === "P") picoCount++;
         }
       }
 
@@ -680,13 +960,17 @@
           </div>
         </div>
         <div class="counter-grid">
-          <div class="stat-box">
+          <div class="stat-box fh-box">
             <div class="stat-val">${fhCount}</div>
             <div class="stat-lbl">FH</div>
           </div>
-          <div class="stat-box">
+          <div class="stat-box j-box">
             <div class="stat-val">${juicioCount}</div>
             <div class="stat-lbl">Juicio (J)</div>
+          </div>
+          <div class="stat-box pico-box">
+            <div class="stat-val">${picoCount}</div>
+            <div class="stat-lbl">Pico (P)</div>
           </div>
         </div>
       `;
@@ -702,12 +986,14 @@
     }
 
     function render() {
+      applyTheme();
+
       const yearSel = document.getElementById("yearSelect");
       const monthSel = document.getElementById("monthSelect");
       const daySel = document.getElementById("daySummarySelect");
 
       if (!yearSel.options.length) {
-        for (let y = 2026; y <= 2032; y++) {
+        for (let y = START_YEAR; y <= 2033; y++) {
           const opt = document.createElement("option");
           opt.value = y;
           opt.textContent = y;
@@ -720,6 +1006,7 @@
           monthSel.appendChild(opt);
         });
       }
+      if (state.year < START_YEAR) state.year = START_YEAR;
       yearSel.value = state.year;
       monthSel.value = state.month;
 
@@ -735,6 +1022,7 @@
       daySel.value = Math.min(prevDay, daysInMonth);
 
       const { results, queue, waiting } = computeYearUpTo(state.year, state.month);
+      lastComputedResults = results;
 
       const queueBox = document.getElementById("queueBox");
       queueBox.innerHTML = "";
@@ -756,7 +1044,7 @@
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(state.year, state.month, d);
         const wd = dt.toLocaleDateString("es-ES", { weekday: "short" });
-        html += `<th>${d}<br><span style="font-weight:400;color:#94a3b8">${wd}</span></th>`;
+        html += `<th>${d}<br><span style="font-weight:400;color:var(--muted)">${wd}</span></th>`;
       }
       html += "</tr></thead><tbody>";
 
@@ -771,7 +1059,7 @@
       AGENTS.forEach(agent => {
         const tag = agent.role === "mando" ? " (Mando)" : agent.role === "reten" ? " (Retén)" : "";
         const isSel = selectedNip === agent.nip;
-        html += `<tr class="${isSel ? "tr-selected" : ""}"><td class='sticky-col nip-btn ${isSel ? "selected-nip" : ""}' data-select-nip='${agent.nip}' title="Pulsar para ver FH y Juicio">${agent.nip}${tag}</td>`;
+        html += `<tr class="${isSel ? "tr-selected" : ""}"><td class='sticky-col nip-btn ${isSel ? "selected-nip" : ""}' data-select-nip='${agent.nip}' title="Pulsar para ver FH, Juicio y Pico">${agent.nip}${tag}</td>`;
         for (let d = 1; d <= daysInMonth; d++) {
           const dateStr = fmtDate(state.year, state.month, d);
           const cell = results[dateStr][agent.nip];
@@ -837,6 +1125,11 @@
       renderSelectedNipCounter();
     }
 
+    document.getElementById("backPartesBtn").onclick = handleBackToPartes;
+    document.getElementById("partesModalClose").onclick = () => document.getElementById("partesModal").classList.remove("open");
+    document.getElementById("closeParteFooterBtn").onclick = () => document.getElementById("partesModal").classList.remove("open");
+    document.getElementById("partesModal").onclick = e => { if (e.target.id === "partesModal") document.getElementById("partesModal").classList.remove("open"); };
+
     document.getElementById("pickerClose").onclick = closePicker;
     document.getElementById("cellPicker").onclick = e => { if (e.target.id === "cellPicker") closePicker(); };
     document.querySelectorAll(".opt-card").forEach(btn => {
@@ -851,11 +1144,23 @@
       render();
     };
 
+    document.getElementById("themeBtn").onclick = () => {
+      state.theme = state.theme === "light" ? "dark" : "light";
+      saveState();
+      render();
+    };
     document.getElementById("yearSelect").onchange = e => { state.year = Number(e.target.value); saveState(); render(); };
     document.getElementById("monthSelect").onchange = e => { state.month = Number(e.target.value); saveState(); render(); };
     document.getElementById("daySummarySelect").onchange = render;
     document.getElementById("toggleCycleBtn").onclick = () => { state.invertCycle = !state.invertCycle; state.cycleOverrides = {}; saveState(); render(); };
-    document.getElementById("resetBtn").onclick = () => { localStorage.removeItem(STORAGE_KEY); state = loadState(); selectedNip = null; render(); };
+    document.getElementById("resetBtn").onclick = () => {
+      const keepTheme = state.theme;
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      state.theme = keepTheme;
+      selectedNip = null;
+      render();
+    };
     document.getElementById("printBtn").onclick = () => window.print();
 
     render();
