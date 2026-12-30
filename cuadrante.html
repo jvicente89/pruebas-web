@@ -734,16 +734,19 @@
               const pairs = buildOptimalPairs(remaining, weekPairCounts, totalPairCounts, dayCounter);
               const rotatedInds = freeIndicators.map((_, i) => freeIndicators[(i + dayCounter) % freeIndicators.length]);
 
-              pairs.forEach(([a, b], idx) => {
-                let chosenInd = rotatedInds[idx % rotatedInds.length];
+              // Cada indicativo se usa en un solo binomio por día (máx. 2 NIP)
+              const usedInds = new Set(mandoPartner ? [mandoRestrictiveInd] : []);
+              pairs.forEach(([a, b]) => {
+                let chosenInd = "";
                 let bestScore = Infinity;
-                for (const candInd of rotatedInds) {
+                for (const candInd of rotatedInds.filter(i => !usedInds.has(i))) {
                   const score = (nipIndHistory[a][candInd] || 0) + (nipIndHistory[b][candInd] || 0);
                   if (score < bestScore) {
                     bestScore = score;
                     chosenInd = candInd;
                   }
                 }
+                usedInds.add(chosenInd);
                 dayMap[a].ind = chosenInd;
                 dayMap[b].ind = chosenInd;
                 nipIndHistory[a][chosenInd] = (nipIndHistory[a][chosenInd] || 0) + 1;
@@ -1162,6 +1165,10 @@
     document.getElementById("printBtn").onclick = () => window.print();
 
     render();
+  </script>
+  <a href="./index.html" style="display:block;text-align:center;padding:16px;color:inherit;font-weight:700">Ir al parte de servicio</a>
+  <script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
   </script>
 </body>
 </html>
