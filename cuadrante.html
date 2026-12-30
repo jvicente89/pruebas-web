@@ -617,6 +617,7 @@
       const allNips = AGENTS.map(a => a.nip);
       let queue = allNips.filter(n => n !== "17.472");
       let waiting = [];
+      let lastPico = null; // pico del último día de servicio: no puede repetir
       const results = {};
 
       const weekPairCountsByWeek = {};
@@ -678,14 +679,14 @@
 
             let picoNip = null;
             if (operativeNips.length >= 2 && operativeNips.length % 2 === 1) {
-              const waitIdx = waiting.findIndex(n => nonMandoOperative.includes(n));
+              const waitIdx = waiting.findIndex(n => n !== lastPico && nonMandoOperative.includes(n));
               if (waitIdx !== -1) {
                 picoNip = waiting.splice(waitIdx, 1)[0];
               } else {
                 const rotated = [];
                 for (let i = 0; i < queue.length; i++) {
                   const cand = queue[i];
-                  if (nonMandoOperative.includes(cand) && !picoNip) {
+                  if (cand !== lastPico && nonMandoOperative.includes(cand) && !picoNip) {
                     picoNip = cand;
                   } else {
                     if (!nonMandoOperative.includes(cand) && !waiting.includes(cand)) {
@@ -699,6 +700,8 @@
                 }
               }
             }
+
+            lastPico = picoNip;
 
             if (picoNip) {
               dayMap[picoNip].st = "P";
