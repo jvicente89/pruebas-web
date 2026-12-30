@@ -566,7 +566,7 @@
       return a < b ? `${a}|${b}` : `${b}|${a}`;
     }
 
-    function buildOptimalPairs(pool, weekPairCounts, totalPairCounts, daySeed) {
+    function buildOptimalPairs(pool, weekPairCounts, totalPairCounts, daySeed, castigo = () => 0) {
       const n = pool.length;
       if (n < 2) return [];
 
@@ -577,8 +577,10 @@
       function backtrack(idx) {
         if (pairs.length * 2 === n - (n % 2)) return true;
 
-        let first = -1;
-        for (let k = 0; k < n; k++) {
+        // 814.119 elige compañero primero, para poder respetar sus condiciones
+        const prio = pool.indexOf("814.119");
+        let first = (prio !== -1 && !used[prio]) ? prio : -1;
+        if (first === -1) for (let k = 0; k < n; k++) {
           const cand = (startOffset + k) % n;
           if (!used[cand]) { first = cand; break; }
         }
@@ -593,7 +595,7 @@
           const wCount = weekPairCounts[pk] || 0;
           const tCount = totalPairCounts[pk] || 0;
           const tie = ((first * 31 + j * 17 + daySeed) % 100) / 1000;
-          candidates.push({ j, score: wCount * 100 + tCount * 3 + tie });
+          candidates.push({ j, score: wCount * 100 + tCount * 3 + tie + castigo(pool[first], pool[j]) });
         }
         candidates.sort((a, b) => a.score - b.score);
 
@@ -641,6 +643,19 @@
 
             const cycle = getCycle(dateStr);
             const dayMap = {};
+
+            // 814.119: de viernes a domingo nunca con 17.472 ni 21.742;
+            // con 814.125 o 23.233, pocas veces (como mucho una por semana)
+            const finde = [5, 6, 0].includes(new Date(y, m, d).getDay());
+            const castigo = (a, b) => {
+              if (a !== "814.119" && b !== "814.119") return 0;
+              const otro = a === "814.119" ? b : a;
+              if (finde && (otro === "17.472" || otro === "21.742")) return 1000000;
+              if (otro !== "814.125" && otro !== "23.233") return 0;
+              const veces = (weekPairCounts[pairKey("814.119", "814.125")] || 0) +
+                            (weekPairCounts[pairKey("814.119", "23.233")] || 0);
+              return (veces === 0 && dayCounter % 11 === 0) ? 0 : 10000;
+            };
 
             if (cycle === "D") {
               AGENTS.forEach(a => dayMap[a.nip] = { st: "D", baseSt: "D", ind: "", isMando: false, isReten: false });
@@ -711,8 +726,8 @@
                 others.sort((a, b) => {
                   const pa = pairKey(mandoNip, a);
                   const pb = pairKey(mandoNip, b);
-                  const sa = (weekPairCounts[pa] || 0) * 100 + (totalPairCounts[pa] || 0) * 3 + ((dayCounter + a.charCodeAt(0)) % 13);
-                  const sb = (weekPairCounts[pb] || 0) * 100 + (totalPairCounts[pb] || 0) * 3 + ((dayCounter + b.charCodeAt(0)) % 13);
+                  const sa = (weekPairCounts[pa] || 0) * 100 + (totalPairCounts[pa] || 0) * 3 + ((dayCounter + a.charCodeAt(0)) % 13) + castigo(mandoNip, a);
+                  const sb = (weekPairCounts[pb] || 0) * 100 + (totalPairCounts[pb] || 0) * 3 + ((dayCounter + b.charCodeAt(0)) % 13) + castigo(mandoNip, b);
                   return sa - sb;
                 });
                 mandoPartner = others[0];
@@ -725,7 +740,7 @@
               }
 
               const remaining = others.filter(n => n !== mandoPartner);
-              const pairs = buildOptimalPairs(remaining, weekPairCounts, totalPairCounts, dayCounter);
+              const pairs = buildOptimalPairs(remaining, weekPairCounts, totalPairCounts, dayCounter, castigo);
               const rotatedInds = freeIndicators.map((_, i) => freeIndicators[(i + dayCounter) % freeIndicators.length]);
 
               // Orden fijo: 7-40 (solo con 17.472), 7-50, Malva 50, 7-51, 7-52, 7-53
@@ -1071,7 +1086,14 @@
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(state.year, state.month, d);
         const wd = dt.toLocaleDateString("es-ES", { weekday: "short" });
-        html += `<th>${d}<br><span style="font-weight:400;color:var(--muted)">${wd}</span></th>`;
+        // FH que aún se pueden coger sin bajar de 3 patrullas (lunes a jueves y domingo)
+        const dia = results[fmtDate(state.year, state.month, d)];
+        let libres = "";
+        if (dt.getDay() <= 4 && dia && getCycle(fmtDate(state.year, state.month, d)) === "T") {
+          const operativos = Object.values(dia).filter(c => ["SRV", "C", "P"].includes(c.st)).length;
+          libres = String(Math.max(0, operativos - 6)).padStart(2, "0");
+        }
+        html += `<th><span title="FH disponibles" style="display:block;min-height:1.2em;color:#f59e0b">${libres}</span>${d}<br><span style="font-weight:400;color:var(--muted)">${wd}</span></th>`;
       }
       html += "</tr></thead><tbody>";
 
