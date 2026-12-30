@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuadrante Mensual — Cadencia A</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #162033;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #166534;
+      --ok-txt: #dcfce7;
+      --pico: #9a3412;
+      --pico-txt: #ffedd5;
+      --reten: #3730a3;
+      --reten-txt: #e0e7ff;
+      --cambio: #0e7490;
+      --cambio-txt: #cffafe;
+      --baja: #991b1b;
+      --baja-txt: #fee2e2;
+      --aus: #854d0e;
+      --aus-txt: #fef9c3;
+      --desc: #1f2937;
+      --desc-txt: #9ca3af;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    h1 { margin: 0; font-size: 1.1rem; }
+    .sub { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button, a.back-link {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover, a.back-link:hover { border-color: var(--accent); }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.85rem;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 0.92rem; color: var(--accent); }
+    .queue { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      font-size: 0.78rem;
+    }
+    .chip.next { border-color: #fb923c; color: #fed7aa; }
+    .chip.wait { border-style: dashed; color: #fde047; }
+    .table-wrap {
+      overflow: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 70vh;
+    }
+    table { border-collapse: collapse; width: 100%; min-width: 1100px; font-size: 0.78rem; }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    thead th { position: sticky; top: 0; background: #0b1324; z-index: 2; }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      background: #132038;
+      z-index: 3;
+      text-align: left;
+      font-weight: 600;
+    }
+    thead .sticky-col { z-index: 4; background: #0b1324; }
+    .td-cycle { cursor: pointer; font-weight: 700; }
+    .td-cycle.T { color: #86efac; }
+    .td-cycle.D { color: #9ca3af; background: #111827; }
+    .cell { cursor: pointer; min-width: 68px; }
+    .st-SRV { background: var(--ok); color: var(--ok-txt); }
+    .st-P   { background: var(--pico); color: var(--pico-txt); font-weight: 700; }
+    .st-R   { background: var(--reten); color: var(--reten-txt); font-weight: 700; }
+    .st-C   { background: var(--cambio); color: var(--cambio-txt); font-weight: 700; }
+    .st-B   { background: var(--baja); color: var(--baja-txt); font-weight: 700; }
+    .st-LAR, .st-FH, .st-J { background: var(--aus); color: var(--aus-txt); font-weight: 700; }
+    .st-D   { background: var(--desc); color: var(--desc-txt); }
+    .st-VAC { background: transparent; color: var(--muted); }
+    .ind { display: block; font-size: 0.68rem; opacity: 0.9; }
+    .day-summary {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    @media print {
+      .controls, header button, select, a.back-link { display: none; }
+      body { background: #fff; color: #000; padding: 0; }
+      .card, .table-wrap { border-color: #999; background: #fff; }
+      .sticky-col, thead th { background: #eee; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Cuadrante Mensual — Cadencia A</h1>
+      <div class="sub">7-40 Mando fijo · Malva 50 / 7-50..7-53 · Retén 21.697 → 22.559 → 814.119 · C cuenta como operativo · Cola P persistente</div>
+    </div>
+    <div class="controls">
+      <a class="back-link" href="../index.html">← Partes</a>
+      <select id="yearSelect"></select>
+      <select id="monthSelect"></select>
+      <select id="daySummarySelect"></select>
+      <button id="toggleCycleBtn" type="button">Invertir ciclo 7×7</button>
+      <button id="resetBtn" type="button">Restablecer</button>
+      <button id="printBtn" type="button">Imprimir / PDF</button>
+    </div>
+  </header>
+
+  <section class="cards">
+    <div class="card">
+      <h2>Cola persistente de Picos (P)</h2>
+      <div id="queueBox" class="queue"></div>
+    </div>
+    <div class="card">
+      <h2>Leyenda</h2>
+      <div class="queue">
+        <span class="chip st-SRV">SRV (Binomio)</span>
+        <span class="chip st-C">C (Cambio / cuenta)</span>
+        <span class="chip st-P">P (Pico)</span>
+        <span class="chip st-R">R (Retén)</span>
+        <span class="chip st-LAR">LAR / FH / J</span>
+        <span class="chip st-B">B (Baja)</span>
+        <span class="chip st-D">D (Libre)</span>
+        <span class="chip st-VAC">— (Sin marcar)</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <table id="gridTable"></table>
+  </section>
+
+  <section id="daySummary" class="day-summary"></section>
+
+  <script>
+    const AGENTS = [
+      { nip: "17.472", role: "mando", inactiveDefault: false },
+      { nip: "22.924", role: "normal", inactiveDefault: false },
+      { nip: "21.562", role: "normal", inactiveDefault: false },
+      { nip: "21.742", role: "normal", inactiveDefault: true },
+      { nip: "21.671", role: "normal", inactiveDefault: false },
+      { nip: "22.559", role: "normal", inactiveDefault: false },
+      { nip: "814.125", role: "normal", inactiveDefault: false },
+      { nip: "22.749", role: "normal", inactiveDefault: false },
+      { nip: "23.233", role: "normal", inactiveDefault: false },
+      { nip: "814.145", role: "normal", inactiveDefault: false },
+      { nip: "814.119", role: "normal", inactiveDefault: false },
+      { nip: "814.141", role: "normal", inactiveDefault: false },
+      { nip: "21.697", role: "reten", inactiveDefault: false }
+    ];
+
+    const RETEN_CHAIN = ["21.697", "22.559", "814.119"];
+
+    const MONTHS = [
+      "Enero","Febrero","Marzo","Abril","Mayo","Junio",
+      "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
+    ];
+    const STATES = ["SRV", "C", "LAR", "FH", "J", "B", "VAC"];
+    const STORAGE_KEY = "cuadrante_cadencia_a_v3";
+
+    const ANCHOR_DATE = new Date(2027, 0, 1);
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        year: 2026,
+        month: 11,
+        invertCycle: false,
+        cycleOverrides: {},
+        cellOverrides: {}
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function fmtDate(y, m, d) {
+      return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function defaultCycle(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const diffDays = Math.floor((dt - ANCHOR_DATE) / 86400000);
+      const mod = ((diffDays % 14) + 14) % 14;
+      let isT = mod < 3 || mod >= 10;
+      if (state.invertCycle) isT = !isT;
+      return isT ? "T" : "D";
+    }
+
+    function getCycle(dateStr) {
+      return state.cycleOverrides[dateStr] || defaultCycle(dateStr);
+    }
+
+    function getBaseCellState(dateStr, agent) {
+      const key = `${dateStr}|${agent.nip}`;
+      if (state.cellOverrides[key]) return state.cellOverrides[key];
+      if (getCycle(dateStr) === "D") return "D";
+      if (agent.inactiveDefault) return "VAC";
+      return "SRV";
+    }
+
+    function isOperativeState(st) {
+      return st === "SRV" || st === "C";
+    }
+
+    function computeYearUpTo(year, month) {
+      const eligible = AGENTS.filter(a => a.role === "normal").map(a => a.nip);
+      let queue = [...eligible];
+      let waiting = [];
+      const results = {};
+
+      const startYear = Math.min(2026, year);
+      for (let y = startYear; y <= year; y++) {
+        const maxM = (y === year) ? month : 11;
+        for (let m = 0; m <= maxM; m++) {
+          const daysInMonth = new Date(y, m + 1, 0).getDate();
+          for (let d = 1; d <= daysInMonth; d++) {
+            const dateStr = fmtDate(y, m, d);
+            const cycle = getCycle(dateStr);
+            const dayMap = {};
+
+            if (cycle === "D") {
+              AGENTS.forEach(a => dayMap[a.nip] = { st: "D", ind: "", isReten: false });
+              results[dateStr] = dayMap;
+              continue;
+            }
+
+            const baseStates = {};
+            AGENTS.forEach(a => {
+              baseStates[a.nip] = getBaseCellState(dateStr, a);
+            });
+
+            const retenNip = RETEN_CHAIN.find(nip => isOperativeState(baseStates[nip])) || null;
+
+            const operative = [];
+            AGENTS.forEach(a => {
+              const baseSt = baseStates[a.nip];
+              if (a.nip === retenNip) {
+                dayMap[a.nip] = { st: "R", ind: "R", isReten: true };
+              } else {
+                dayMap[a.nip] = { st: baseSt, ind: "", isReten: false };
+                if (a.role === "normal" && isOperativeState(baseSt)) {
+                  operative.push(a.nip);
+                }
+              }
+            });
+
+            const queuePool = eligible.filter(n => n !== retenNip);
+            queue = queue.filter(n => queuePool.includes(n));
+            queuePool.forEach(n => { if (!queue.includes(n)) queue.push(n); });
+            waiting = waiting.filter(n => queuePool.includes(n));
+
+            let picoNip = null;
+            if (operative.length % 2 === 1) {
+              const waitIdx = waiting.findIndex(n => operative.includes(n));
+              if (waitIdx !== -1) {
+                picoNip = waiting.splice(waitIdx, 1)[0];
+              } else {
+                const rotated = [];
+                for (let i = 0; i < queue.length; i++) {
+                  const cand = queue[i];
+                  if (operative.includes(cand) && !picoNip) {
+                    picoNip = cand;
+                  } else {
+                    if (!operative.includes(cand) && !waiting.includes(cand)) {
+                      waiting.push(cand);
+                    }
+                    rotated.push(cand);
+                  }
+                }
+                if (picoNip) {
+                  queue = rotated.filter(n => n !== picoNip).concat(picoNip);
+                }
+              }
+            }
+
+            const pairPool = operative.filter(n => n !== picoNip);
+            if (picoNip) {
+              dayMap[picoNip].st = "P";
+              dayMap[picoNip].ind = "P";
+            }
+
+            const mando = AGENTS.find(a => a.role === "mando");
+            const hasMando = mando && mando.nip !== retenNip && isOperativeState(baseStates[mando.nip]);
+
+            const indicators = hasMando
+              ? ["7-40", "Malva 50", "7-50", "7-51", "7-52", "7-53"]
+              : ["7-50", "Malva 50", "7-51", "7-52", "7-53"];
+
+            if (hasMando) {
+              dayMap[mando.nip].ind = indicators[0];
+            }
+
+            let pairIdx = hasMando ? 1 : 0;
+            for (let i = 0; i < pairPool.length; i += 2) {
+              const a = pairPool[i];
+              const b = pairPool[i + 1];
+              const ind = indicators[pairIdx] || `B-${pairIdx + 1}`;
+              if (a) dayMap[a].ind = ind;
+              if (b) dayMap[b].ind = ind;
+              pairIdx++;
+            }
+
+            results[dateStr] = dayMap;
+          }
+        }
+      }
+      return { results, queue, waiting };
+    }
+
+    function render() {
+      const yearSel = document.getElementById("yearSelect");
+      const monthSel = document.getElementById("monthSelect");
+      const daySel = document.getElementById("daySummarySelect");
+
+      if (!yearSel.options.length) {
+        for (let y = 2026; y <= 2032; y++) {
+          const opt = document.createElement("option");
+          opt.value = y;
+          opt.textContent = y;
+          yearSel.appendChild(opt);
+        }
+        MONTHS.forEach((m, idx) => {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.textContent = m;
+          monthSel.appendChild(opt);
+        });
+      }
+      yearSel.value = state.year;
+      monthSel.value = state.month;
+
+      const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+      const prevDay = Number(daySel.value || 1);
+      daySel.innerHTML = "";
+      for (let d = 1; d <= daysInMonth; d++) {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = `Día ${d}`;
+        daySel.appendChild(opt);
+      }
+      daySel.value = Math.min(prevDay, daysInMonth);
+
+      const { results, queue, waiting } = computeYearUpTo(state.year, state.month);
+
+      const queueBox = document.getElementById("queueBox");
+      queueBox.innerHTML = "";
+      waiting.forEach(n => {
+        const el = document.createElement("span");
+        el.className = "chip wait";
+        el.textContent = `Espera: ${n}`;
+        queueBox.appendChild(el);
+      });
+      queue.forEach((n, idx) => {
+        const el = document.createElement("span");
+        el.className = `chip ${idx === 0 && waiting.length === 0 ? "next" : ""}`;
+        el.textContent = `${idx + 1}. ${n}`;
+        queueBox.appendChild(el);
+      });
+
+      const table = document.getElementById("gridTable");
+      let html = "<thead><tr><th class='sticky-col'>NIP</th>";
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(state.year, state.month, d);
+        const wd = dt.toLocaleDateString("es-ES", { weekday: "short" });
+        html += `<th>${d}<br><span style="font-weight:400;color:#94a3b8">${wd}</span></th>`;
+      }
+      html += "</tr></thead><tbody>";
+
+      html += "<tr><td class='sticky-col'>Ciclo</td>";
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = fmtDate(state.year, state.month, d);
+        const c = getCycle(dateStr);
+        html += `<td class='td-cycle ${c}' data-cycle-date='${dateStr}'>${c}</td>`;
+      }
+      html += "</tr>";
+
+      AGENTS.forEach(agent => {
+        const tag = agent.role === "mando" ? " (Mando)" : agent.role === "reten" ? " (Retén)" : "";
+        html += `<tr><td class='sticky-col'>${agent.nip}${tag}</td>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = fmtDate(state.year, state.month, d);
+          const cell = results[dateStr][agent.nip];
+          const label = cell.st === "VAC" ? "—" : cell.st;
+          html += `<td class='cell st-${cell.st}' data-date='${dateStr}' data-nip='${agent.nip}'>${label}<span class='ind'>${cell.ind || ""}</span></td>`;
+        }
+        html += "</tr>";
+      });
+
+      html += "</tbody>";
+      table.innerHTML = html;
+
+      table.querySelectorAll("[data-cycle-date]").forEach(el => {
+        el.onclick = () => {
+          const ds = el.dataset.cycleDate;
+          state.cycleOverrides[ds] = getCycle(ds) === "T" ? "D" : "T";
+          saveState();
+          render();
+        };
+      });
+
+      table.querySelectorAll("[data-date]").forEach(el => {
+        el.onclick = () => {
+          const ds = el.dataset.date;
+          const nip = el.dataset.nip;
+          const agent = AGENTS.find(a => a.nip === nip);
+          if (getCycle(ds) === "D") return;
+          const key = `${ds}|${nip}`;
+          const cur = state.cellOverrides[key] || (agent.inactiveDefault ? "VAC" : "SRV");
+          const next = STATES[(STATES.indexOf(cur) + 1) % STATES.length];
+          state.cellOverrides[key] = next;
+          saveState();
+          render();
+        };
+      });
+
+      const summary = document.getElementById("daySummary");
+      const selDate = fmtDate(state.year, state.month, Number(daySel.value));
+      const dayData = results[selDate];
+      const byInd = {};
+      const others = [];
+      AGENTS.forEach(a => {
+        const c = dayData[a.nip];
+        if (c.ind && c.ind !== "R" && c.ind !== "P") {
+          byInd[c.ind] = byInd[c.ind] || [];
+          byInd[c.ind].push(`${a.nip}${c.st === "C" ? " (C)" : ""}`);
+        } else {
+          others.push(`${a.nip}: ${c.st === "VAC" ? "—" : c.st}`);
+        }
+      });
+
+      summary.innerHTML = `
+        <div class="card">
+          <h2>Binomios — ${selDate}</h2>
+          ${Object.entries(byInd).map(([k, v]) => `<div><strong>${k}:</strong> ${v.join(" · ")}</div>`).join("") || "<div>Sin binomios (Descanso)</div>"}
+        </div>
+        <div class="card">
+          <h2>Picos, Retén y Novedades</h2>
+          ${others.map(x => `<div>${x}</div>`).join("")}
+        </div>
+      `;
+    }
+
+    document.getElementById("yearSelect").onchange = e => { state.year = Number(e.target.value); saveState(); render(); };
+    document.getElementById("monthSelect").onchange = e => { state.month = Number(e.target.value); saveState(); render(); };
+    document.getElementById("daySummarySelect").onchange = render;
+    document.getElementById("toggleCycleBtn").onclick = () => { state.invertCycle = !state.invertCycle; state.cycleOverrides = {}; saveState(); render(); };
+    document.getElementById("resetBtn").onclick = () => { localStorage.removeItem(STORAGE_KEY); state = loadState(); render(); };
+    document.getElementById("printBtn").onclick = () => window.print();
+
+    render();
+  </script>
+</body>
+</html>
