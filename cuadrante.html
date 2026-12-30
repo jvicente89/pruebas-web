@@ -807,10 +807,33 @@
       document.getElementById("cellPicker").classList.remove("open");
     }
 
+    // FH: nunca viernes ni sábado, y el resto de días deben quedar al menos 3 patrullas
+    function motivoNoFH(dateStr, key) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const diaSemana = new Date(y, m - 1, d).getDay();
+      if (diaSemana === 5 || diaSemana === 6) return "No se puede coger FH en viernes ni sábado.";
+
+      // Simula el día con el FH puesto y cuenta las patrullas que quedarían
+      const celdas = state.cellOverrides, ciclos = state.cycleOverrides;
+      state.cellOverrides = { ...celdas, [key]: "FH" };
+      state.cycleOverrides = getCycle(dateStr) === "D" ? { ...ciclos, [dateStr]: "T" } : ciclos;
+      const dia = computeYearUpTo(y, m - 1).results[dateStr];
+      state.cellOverrides = celdas;
+      state.cycleOverrides = ciclos;
+
+      const patrullas = new Set(Object.values(dia).map(c => c.ind).filter(i => i && i !== "R" && i !== "P")).size;
+      return patrullas < 3 ? `No se puede coger FH: quedarían ${patrullas} patrullas y el mínimo es 3.` : "";
+    }
+
     function applyOption(val) {
       if (!activePicker) return;
       const { dateStr, nip } = activePicker;
       const key = `${dateStr}|${nip}`;
+
+      if (val === "FH") {
+        const motivo = motivoNoFH(dateStr, key);
+        if (motivo) { alert(motivo); return; }
+      }
 
       if (val === "__AUTO") {
         delete state.cellOverrides[key];
