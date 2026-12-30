@@ -1175,5 +1175,113 @@
 
     render();
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  /* Cuadrante compartido entre todos los usuarios */
+  (function () {
+    const aviso = document.createElement("div");
+    aviso.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:10px;text-align:center;background:#b91c1c;color:#fff;font:600 14px sans-serif";
+    const tapa = document.createElement("div");
+    tapa.style.cssText = "position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0d1119;color:#fff;font:600 16px sans-serif";
+    document.body.append(tapa, aviso);
+    const decir = t => { aviso.textContent = t; aviso.style.display = t ? "block" : "none"; };
+    const tapar = t => { tapa.textContent = t; tapa.style.display = t ? "flex" : "none"; };
+    decir(""); tapar("Cargando el cuadrante compartido…");
+    if (!window.supabase) return tapar("Sin conexión con la base de datos. Cierra y vuelve a abrir.");
+
+    const sb = window.supabase.createClient("https://ngqtslgwdsheylvoavwr.supabase.co", "sb_publishable_6KbSluEorCdma37xYIhNcQ_dzDONYyN");
+    const TABLA = "cuadrante_cambios";
+    let remoto = {}, listo = false, cola = Promise.resolve(), pendientes = 0;
+
+    const aPlano = () => {
+      const p = {};
+      for (const [k, v] of Object.entries(state.cellOverrides)) p["cell|" + k] = v;
+      for (const [k, v] of Object.entries(state.cycleOverrides)) p["cycle|" + k] = v;
+      if (state.invertCycle) p.invert = "1";
+      return p;
+    };
+
+    function aplicar(p) {
+      state.cellOverrides = {}; state.cycleOverrides = {}; state.invertCycle = p.invert === "1";
+      for (const [k, v] of Object.entries(p)) {
+        if (k.startsWith("cell|")) state.cellOverrides[k.slice(5)] = v;
+        if (k.startsWith("cycle|")) state.cycleOverrides[k.slice(6)] = v;
+      }
+      guardarLocal(); render();
+    }
+
+    async function leer() {
+      const p = {};
+      for (let i = 0; ; i += 1000) {
+        const { data, error } = await sb.from(TABLA).select("clave,valor").order("clave").range(i, i + 999);
+        if (error) throw error;
+        data.forEach(f => p[f.clave] = f.valor);
+        if (data.length < 1000) return p;
+      }
+    }
+
+    function cargar() {
+      cola = cola.then(async () => {
+        const { data } = await sb.auth.getSession();
+        if (!data.session) { listo = false; return tapar("Inicia sesión en el parte para ver el cuadrante."); }
+        if (pendientes) return;
+        const p = await leer();
+        if (pendientes) return;
+        if (!listo && !Object.keys(p).length && Object.keys(aPlano()).length &&
+            confirm("La base de datos está vacía. ¿Subir los cambios de este dispositivo para todos?")) {
+          remoto = {}; listo = true; tapar(""); saveState(); return;
+        }
+        remoto = p; listo = true; aplicar(p); tapar(""); decir("");
+      }).catch(e => {
+        console.error(e);
+        if (listo) decir("No se pudo actualizar. Revisa la conexión.");
+        else tapar("No se pudo cargar el cuadrante: " + e.message);
+      });
+      return cola;
+    }
+
+    // Cada vez que el cuadrante guarda, se suben solo las diferencias
+    const guardarLocal = saveState;
+    saveState = function () {
+      guardarLocal();
+      if (!listo) return;
+      const ahora = aPlano();
+      const subir = Object.entries(ahora).filter(([k, v]) => remoto[k] !== v)
+        .map(([clave, valor]) => ({ clave, valor, updated_at: new Date().toISOString() }));
+      const borrar = Object.keys(remoto).filter(k => !(k in ahora));
+      remoto = ahora;
+      pendientes++;
+      cola = cola.then(async () => {
+        if (subir.length) { const r = await sb.from(TABLA).upsert(subir); if (r.error) throw r.error; }
+        for (let i = 0; i < borrar.length; i += 100) {
+          const r = await sb.from(TABLA).delete().in("clave", borrar.slice(i, i + 100));
+          if (r.error) throw r.error;
+        }
+        pendientes--; decir("");
+      }).catch(e => {
+        console.error(e); pendientes--;
+        decir("EL CAMBIO NO SE HA GUARDADO. Revisa la conexión y repítelo.");
+      });
+    };
+
+    // Avisar antes de acciones que borran cambios de todos
+    for (const [id, texto] of [["resetBtn", "¿Borrar TODOS los cambios del cuadrante para todos los usuarios?"],
+                               ["toggleCycleBtn", "¿Invertir el ciclo para todos? Se borran los cambios de T/D."]]) {
+      const b = document.getElementById(id), original = b.onclick;
+      b.onclick = e => {
+        if (!listo || !confirm(texto)) return;
+        original.call(b, e);
+        saveState();
+      };
+    }
+
+    let pausa;
+    const refrescar = () => { clearTimeout(pausa); pausa = setTimeout(cargar, 300); };
+    sb.channel("cuadrante").on("postgres_changes", { event: "*", schema: "public", table: TABLA }, refrescar).subscribe();
+    sb.auth.onAuthStateChange(() => setTimeout(cargar, 0));
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refrescar(); });
+    setInterval(() => { if (!document.hidden) cargar(); }, 30000);
+  })();
+  </script>
 </body>
 </html>
