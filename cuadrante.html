@@ -537,8 +537,9 @@
 
     function defaultCycle(dateStr) {
       const [y, m, d] = dateStr.split("-").map(Number);
-      const dt = new Date(y, m - 1, d);
-      const diffDays = Math.floor((dt - ANCHOR_DATE) / 86400000);
+      const utcTarget = Date.UTC(y, m - 1, d);
+      const utcAnchor = Date.UTC(START_YEAR, 0, 1);
+      const diffDays = Math.floor((utcTarget - utcAnchor) / 86400000);
       const mod = ((diffDays % 14) + 14) % 14;
       let isT = mod < 3 || mod >= 10;
       if (state.invertCycle) isT = !isT;
@@ -880,8 +881,17 @@
           `RETÉN: ${retenes.join(", ") || "Ninguno"}`,
           `NOVEDADES: ${novedades.join(", ") || "Sin novedades"}`
         ];
-        navigator.clipboard?.writeText(lines.join("
-"));
+        const text = lines.join("\n");
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (_) {}
+          document.body.removeChild(ta);
+        }
         const btn = document.getElementById("copyParteBtn");
         btn.textContent = "✓ Copiado";
         setTimeout(() => { btn.textContent = "Copiar parte al portapapeles"; }, 1800);
@@ -890,20 +900,8 @@
       document.getElementById("partesModal").classList.add("open");
     }
 
-    async function handleBackToPartes() {
-      const candidates = ["../index.html", "./index.html", "parte_servicios.html", "../parte_servicios.html"];
-      if (window.location.protocol !== "file:") {
-        for (const url of candidates) {
-          try {
-            const res = await fetch(url, { method: "HEAD" });
-            if (res.ok) {
-              window.location.href = url;
-              return;
-            }
-          } catch (_) {}
-        }
-      }
-      // Si no existe página externa o da error (ej. archivo local aislado), abre directamente el Parte de Servicios integrado
+    function handleBackToPartes() {
+      // Abrir siempre el Parte de Servicios integrado para evitar errores de ruta
       openParteDeServicios();
     }
 
@@ -933,7 +931,7 @@
           const dayData = results[dateStr];
           if (!dayData) continue;
 
-          const st = dayData[selectedNip].st;
+          const st = dayData[selectedNip] ? dayData[selectedNip].st : "VAC";
           if (st === "FH") fhCount++;
           else if (st === "J") juicioCount++;
           else if (st === "P") picoCount++;
@@ -1062,7 +1060,7 @@
         html += `<tr class="${isSel ? "tr-selected" : ""}"><td class='sticky-col nip-btn ${isSel ? "selected-nip" : ""}' data-select-nip='${agent.nip}' title="Pulsar para ver FH, Juicio y Pico">${agent.nip}${tag}</td>`;
         for (let d = 1; d <= daysInMonth; d++) {
           const dateStr = fmtDate(state.year, state.month, d);
-          const cell = results[dateStr][agent.nip];
+          const cell = (results[dateStr] && results[dateStr][agent.nip]) || { st: "VAC", baseSt: "VAC", ind: "", isMando: false, isReten: false };
           const label = cell.st === "VAC" ? "—" : cell.st;
           const mandoMark = cell.isMando ? " ★" : "";
           const changeSub = (cell.baseSt === "C" && cell.st !== "C") ? " (C)" : "";
@@ -1097,7 +1095,7 @@
 
       const summary = document.getElementById("daySummary");
       const selDate = fmtDate(state.year, state.month, Number(daySel.value));
-      const dayData = results[selDate];
+      const dayData = results[selDate] || {};
       const byInd = {};
       const others = [];
       AGENTS.forEach(a => {
