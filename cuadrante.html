@@ -676,6 +676,9 @@
               baseStates[a.nip] = getBaseCellState(dateStr, a);
             });
 
+            // Nadie va de pico dos días de servicio seguidos, tampoco a mano
+            lastPicos.forEach(n => { if (baseStates[n] === "P") baseStates[n] = "SRV"; });
+
             const retenNip = RETEN_CHAIN.find(nip => isOperativeState(baseStates[nip])) || null;
 
             // El mando del día (titular o quien le releve) nunca va de pico, tampoco a mano
@@ -873,9 +876,15 @@
         const celdas = state.cellOverrides, ciclos = state.cycleOverrides;
         state.cellOverrides = { ...celdas, [key]: "P" };
         state.cycleOverrides = getCycle(dateStr) === "D" ? { ...ciclos, [dateStr]: "T" } : ciclos;
-        const estado = computeYearUpTo(y, m - 1).results[dateStr][nip].st;
+        const res = computeYearUpTo(y + 1, 0).results;
+        const servicio = Object.keys(res).filter(d => Object.values(res[d]).some(c => c.st !== "D"));
+        const i = servicio.indexOf(dateStr);
+        const antes = i > 0 && res[servicio[i - 1]][nip].st === "P";
+        const despues = celdas[`${servicio[i + 1]}|${nip}`] === "P";
+        const estado = res[dateStr][nip].st;
         state.cellOverrides = celdas;
         state.cycleOverrides = ciclos;
+        if (antes || despues) { alert(`El NIP ${nip} ya tiene pico el día de servicio ${antes ? "anterior" : "siguiente"}. No puede ir dos seguidos.`); return; }
         if (estado !== "P") { alert(`El NIP ${nip} está de mando ese día y no puede ir de pico.`); return; }
       }
 
