@@ -75,7 +75,7 @@
       padding: 12px;
       font-size: 0.85rem;
     }
-    .card h2 { margin: 0 0 6px; font-size: 0.92rem; color: var(--accent); }
+    .card h2 { margin: 0 0 8px; font-size: 0.92rem; color: var(--accent); }
     .queue { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip {
       padding: 3px 8px;
@@ -110,6 +110,22 @@
       font-weight: 600;
     }
     thead .sticky-col { z-index: 4; background: #0b1324; }
+    .nip-btn {
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nip-btn:hover {
+      background: #1d355e;
+      color: var(--accent);
+    }
+    .nip-btn.selected-nip {
+      background: #0c4a6e;
+      color: #7dd3fc;
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .tr-selected td.cell {
+      box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.45), inset 0 -1px 0 rgba(56, 189, 248, 0.45);
+    }
     .td-cycle { cursor: pointer; font-weight: 700; }
     .td-cycle.T { color: #86efac; }
     .td-cycle.D { color: #9ca3af; background: #111827; }
@@ -119,10 +135,62 @@
     .st-R   { background: var(--reten); color: var(--reten-txt); font-weight: 700; }
     .st-C   { background: var(--cambio); color: var(--cambio-txt); font-weight: 700; }
     .st-B   { background: var(--baja); color: var(--baja-txt); font-weight: 700; }
-    .st-LAR, .st-FH, .st-J { background: var(--aus); color: var(--aus-txt); font-weight: 700; }
+    .st-LAR, .st-FH, .st-J, .st-LD { background: var(--aus); color: var(--aus-txt); font-weight: 700; }
     .st-D   { background: var(--desc); color: var(--desc-txt); }
     .st-VAC { background: transparent; color: var(--muted); }
     .ind { display: block; font-size: 0.68rem; opacity: 0.92; }
+
+    /* Tarjeta contador individual (solo FH y Juicio) */
+    .nip-counter-panel {
+      margin-top: 14px;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 10px 25px rgba(2, 6, 23, 0.45);
+    }
+    .nip-counter-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .nip-counter-head h2 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    .nip-counter-sub {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 2px;
+    }
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .stat-box {
+      border-radius: 10px;
+      padding: 12px 10px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: var(--aus);
+      color: var(--aus-txt);
+    }
+    .stat-box .stat-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .stat-box .stat-lbl {
+      font-size: 0.78rem;
+      margin-top: 4px;
+      opacity: 0.95;
+    }
+
     .day-summary {
       margin-top: 14px;
       display: grid;
@@ -195,6 +263,7 @@
     .opt-lar  { background: #2d1b4e; border-color: #5b3a94; }
     .opt-fh   { background: #3b2416; border-color: #7c4d2d; }
     .opt-j    { background: #46172d; border-color: #8c2d58; }
+    .opt-ld   { background: #3b2f13; border-color: #8a6b24; }
     .opt-b    { background: #471422; border-color: #942744; }
     .opt-vac  { background: #131c31; border-color: #2c3b5c; }
     .picker-footer {
@@ -209,7 +278,7 @@
     @media print {
       .controls, header button, select, a.back-link, .picker-backdrop { display: none; }
       body { background: #fff; color: #000; padding: 0; }
-      .card, .table-wrap { border-color: #999; background: #fff; }
+      .card, .table-wrap, .nip-counter-panel { border-color: #999; background: #fff; }
       .sticky-col, thead th { background: #eee; color: #000; }
     }
   </style>
@@ -237,14 +306,14 @@
       <div id="queueBox" class="queue"></div>
     </div>
     <div class="card">
-      <h2>Leyenda</h2>
+      <h2>Leyenda (Haz clic en un NIP para ver FH y Juicio)</h2>
       <div class="queue">
         <span class="chip st-SRV">SRV (Binomio)</span>
         <span class="chip st-C">C (Cambio / cuenta)</span>
         <span class="chip st-P">P (Pico)</span>
         <span class="chip st-R">R (Retén)</span>
-        <span class="chip st-LAR">LAR / FH / J</span>
-        <span class="chip st-B">B (Baja)</span>
+        <span class="chip st-LAR">LAR / FH / J / LD (No trabaja → Pico)</span>
+        <span class="chip st-B">B (Baja → Pico)</span>
         <span class="chip st-D">D (Libre)</span>
         <span class="chip st-VAC">— (Sin marcar)</span>
       </div>
@@ -254,6 +323,9 @@
   <section class="table-wrap">
     <table id="gridTable"></table>
   </section>
+
+  <!-- CONTADOR INDIVIDUAL AL MARCAR EL NIP (SOLO FH Y JUICIO) -->
+  <section id="nipCounterPanel" class="nip-counter-panel" style="display:none;"></section>
 
   <section id="daySummary" class="day-summary"></section>
 
@@ -269,7 +341,7 @@
       <div class="picker-grid">
         <button type="button" class="opt-card opt-srv" data-val="SRV">
           <span class="opt-title">S · Servicio</span>
-          <span class="opt-desc">Operativo normal</span>
+          <span class="opt-desc">Operativo normal (entra en binomio)</span>
         </button>
         <button type="button" class="opt-card opt-c" data-val="C">
           <span class="opt-title">C · Cambio</span>
@@ -277,23 +349,27 @@
         </button>
         <button type="button" class="opt-card opt-lar" data-val="LAR">
           <span class="opt-title">LAR</span>
-          <span class="opt-desc">Vacaciones</span>
+          <span class="opt-desc">No trabaja · Reajusta a Pico</span>
         </button>
         <button type="button" class="opt-card opt-fh" data-val="FH">
           <span class="opt-title">FH</span>
-          <span class="opt-desc">Horas</span>
+          <span class="opt-desc">No trabaja · Reajusta a Pico</span>
         </button>
         <button type="button" class="opt-card opt-j" data-val="J">
           <span class="opt-title">J</span>
-          <span class="opt-desc">Juicio</span>
+          <span class="opt-desc">Juicio · No trabaja · Reajusta a Pico</span>
+        </button>
+        <button type="button" class="opt-card opt-ld" data-val="LD">
+          <span class="opt-title">LD</span>
+          <span class="opt-desc">No trabaja · Reajusta a Pico</span>
         </button>
         <button type="button" class="opt-card opt-b" data-val="B">
           <span class="opt-title">B · Baja</span>
-          <span class="opt-desc">Baja médica</span>
+          <span class="opt-desc">No trabaja · Reajusta a Pico</span>
         </button>
-        <button type="button" class="opt-card opt-vac wide" data-val="VAC">
+        <button type="button" class="opt-card opt-vac" data-val="VAC">
           <span class="opt-title">— · Vacío / Sin marcar</span>
-          <span class="opt-desc">No entra en binomios ni en cola de Picos</span>
+          <span class="opt-desc">No trabaja · Fuera de binomios</span>
         </button>
       </div>
       <div class="picker-footer">
@@ -326,11 +402,13 @@
       "Enero","Febrero","Marzo","Abril","Mayo","Junio",
       "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
     ];
-    const STORAGE_KEY = "cuadrante_cadencia_a_v4";
+    const STORAGE_KEY = "cuadrante_cadencia_a_v5";
     const ANCHOR_DATE = new Date(2027, 0, 1);
 
     let state = loadState();
     let activePicker = null;
+    let selectedNip = null;
+    let statsScope = "month";
 
     function loadState() {
       try {
@@ -358,7 +436,7 @@
       const [y, m, d] = dateStr.split("-").map(Number);
       const dt = new Date(y, m - 1, d);
       const str = dt.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
-      return str.replace(/\w/g, ch => ch.toUpperCase());
+      return str.replace(/ \w/g, ch => ch.toUpperCase());
     }
 
     function defaultCycle(dateStr) {
@@ -383,6 +461,7 @@
       return "SRV";
     }
 
+    // Solo SRV (Servicio) y C (Cambio) cuentan como operativos que trabajan.
     function isOperativeState(st) {
       return st === "SRV" || st === "C";
     }
@@ -404,7 +483,7 @@
             const dayMap = {};
 
             if (cycle === "D") {
-              AGENTS.forEach(a => dayMap[a.nip] = { st: "D", ind: "", isMando: false, isReten: false });
+              AGENTS.forEach(a => dayMap[a.nip] = { st: "D", baseSt: "D", ind: "", isMando: false, isReten: false });
               results[dateStr] = dayMap;
               continue;
             }
@@ -426,9 +505,9 @@
             AGENTS.forEach(a => {
               const baseSt = baseStates[a.nip];
               if (a.nip === retenNip) {
-                dayMap[a.nip] = { st: "R", ind: "R", isMando: false, isReten: true };
+                dayMap[a.nip] = { st: "R", baseSt, ind: "R", isMando: false, isReten: true };
               } else {
-                dayMap[a.nip] = { st: baseSt, ind: "", isMando: a.nip === mandoNip, isReten: false };
+                dayMap[a.nip] = { st: baseSt, baseSt, ind: "", isMando: a.nip === mandoNip, isReten: false };
               }
             });
 
@@ -509,6 +588,7 @@
     }
 
     function openPicker(dateStr, nip) {
+      selectedNip = nip;
       activePicker = { dateStr, nip };
       const key = `${dateStr}|${nip}`;
       const cycle = getCycle(dateStr);
@@ -523,6 +603,7 @@
       });
 
       document.getElementById("cellPicker").classList.add("open");
+      render();
     }
 
     function closePicker() {
@@ -546,6 +627,78 @@
       saveState();
       closePicker();
       render();
+    }
+
+    function renderSelectedNipCounter() {
+      const panel = document.getElementById("nipCounterPanel");
+      if (!selectedNip) {
+        panel.style.display = "none";
+        return;
+      }
+
+      const agent = AGENTS.find(a => a.nip === selectedNip);
+      const tag = agent?.role === "mando" ? " (Mando)" : agent?.role === "reten" ? " (Retén)" : "";
+      const targetMonth = statsScope === "year" ? 11 : state.month;
+      const { results } = computeYearUpTo(state.year, targetMonth);
+
+      const startM = statsScope === "year" ? 0 : state.month;
+      const endM = statsScope === "year" ? 11 : state.month;
+
+      let fhCount = 0;
+      let juicioCount = 0;
+
+      for (let m = startM; m <= endM; m++) {
+        const daysInMonth = new Date(state.year, m + 1, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = fmtDate(state.year, m, d);
+          const dayData = results[dateStr];
+          if (!dayData) continue;
+
+          const st = dayData[selectedNip].st;
+          if (st === "FH") fhCount++;
+          else if (st === "J") juicioCount++;
+        }
+      }
+
+      const periodLabel = statsScope === "year"
+        ? `Año ${state.year} completo`
+        : `${MONTHS[state.month]} ${state.year}`;
+
+      panel.style.display = "block";
+      panel.innerHTML = `
+        <div class="nip-counter-head">
+          <div>
+            <h2>Contador NIP ${selectedNip}${tag}</h2>
+            <div class="nip-counter-sub">${periodLabel}</div>
+          </div>
+          <div class="controls">
+            <select id="nipScopeSelect">
+              <option value="month" ${statsScope === "month" ? "selected" : ""}>Mes actual (${MONTHS[state.month]})</option>
+              <option value="year" ${statsScope === "year" ? "selected" : ""}>Año completo (${state.year})</option>
+            </select>
+            <button type="button" id="closeNipCounterBtn">Cerrar ×</button>
+          </div>
+        </div>
+        <div class="counter-grid">
+          <div class="stat-box">
+            <div class="stat-val">${fhCount}</div>
+            <div class="stat-lbl">FH</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val">${juicioCount}</div>
+            <div class="stat-lbl">Juicio (J)</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("nipScopeSelect").onchange = e => {
+        statsScope = e.target.value;
+        renderSelectedNipCounter();
+      };
+      document.getElementById("closeNipCounterBtn").onclick = () => {
+        selectedNip = null;
+        render();
+      };
     }
 
     function render() {
@@ -617,19 +770,29 @@
 
       AGENTS.forEach(agent => {
         const tag = agent.role === "mando" ? " (Mando)" : agent.role === "reten" ? " (Retén)" : "";
-        html += `<tr><td class='sticky-col'>${agent.nip}${tag}</td>`;
+        const isSel = selectedNip === agent.nip;
+        html += `<tr class="${isSel ? "tr-selected" : ""}"><td class='sticky-col nip-btn ${isSel ? "selected-nip" : ""}' data-select-nip='${agent.nip}' title="Pulsar para ver FH y Juicio">${agent.nip}${tag}</td>`;
         for (let d = 1; d <= daysInMonth; d++) {
           const dateStr = fmtDate(state.year, state.month, d);
           const cell = results[dateStr][agent.nip];
           const label = cell.st === "VAC" ? "—" : cell.st;
           const mandoMark = cell.isMando ? " ★" : "";
-          html += `<td class='cell st-${cell.st}' data-date='${dateStr}' data-nip='${agent.nip}'>${label}${mandoMark}<span class='ind'>${cell.ind || ""}</span></td>`;
+          const changeSub = (cell.baseSt === "C" && cell.st !== "C") ? " (C)" : "";
+          html += `<td class='cell st-${cell.st}' data-date='${dateStr}' data-nip='${agent.nip}'>${label}${mandoMark}<span class='ind'>${cell.ind || ""}${changeSub}</span></td>`;
         }
         html += "</tr>";
       });
 
       html += "</tbody>";
       table.innerHTML = html;
+
+      table.querySelectorAll("[data-select-nip]").forEach(el => {
+        el.onclick = () => {
+          const nip = el.dataset.selectNip;
+          selectedNip = (selectedNip === nip) ? null : nip;
+          render();
+        };
+      });
 
       table.querySelectorAll("[data-cycle-date]").forEach(el => {
         el.onclick = () => {
@@ -655,7 +818,8 @@
           byInd[c.ind] = byInd[c.ind] || [];
           byInd[c.ind].push(`${a.nip}${c.isMando ? " ★" : ""}${c.st === "C" ? " (C)" : ""}`);
         } else {
-          others.push(`${a.nip}: ${c.st === "VAC" ? "—" : c.st}`);
+          const extraC = (c.baseSt === "C" && c.st !== "C") ? " (C)" : "";
+          others.push(`${a.nip}: ${c.st === "VAC" ? "—" : c.st}${extraC}`);
         }
       });
 
@@ -669,6 +833,8 @@
           ${others.map(x => `<div>${x}</div>`).join("")}
         </div>
       `;
+
+      renderSelectedNipCounter();
     }
 
     document.getElementById("pickerClose").onclick = closePicker;
@@ -689,7 +855,7 @@
     document.getElementById("monthSelect").onchange = e => { state.month = Number(e.target.value); saveState(); render(); };
     document.getElementById("daySummarySelect").onchange = render;
     document.getElementById("toggleCycleBtn").onclick = () => { state.invertCycle = !state.invertCycle; state.cycleOverrides = {}; saveState(); render(); };
-    document.getElementById("resetBtn").onclick = () => { localStorage.removeItem(STORAGE_KEY); state = loadState(); render(); };
+    document.getElementById("resetBtn").onclick = () => { localStorage.removeItem(STORAGE_KEY); state = loadState(); selectedNip = null; render(); };
     document.getElementById("printBtn").onclick = () => window.print();
 
     render();
