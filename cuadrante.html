@@ -734,12 +734,16 @@
               const pairs = buildOptimalPairs(remaining, weekPairCounts, totalPairCounts, dayCounter);
               const rotatedInds = freeIndicators.map((_, i) => freeIndicators[(i + dayCounter) % freeIndicators.length]);
 
-              // Cada indicativo se usa en un solo binomio por día (máx. 2 NIP)
-              const usedInds = new Set(mandoPartner ? [mandoRestrictiveInd] : []);
+              // Orden fijo: 7-40 (solo con 17.472), 7-50, Malva 50, 7-51, 7-52, 7-53
+              const ordenInds = ["7-50", "Malva 50", "7-51", "7-52", "7-53"];
+              const desde = (mandoPartner && !hasPrimaryMando) ? 1 : 0;
+              const dayInds = ordenInds.slice(desde, desde + pairs.length);
+              const usedInds = new Set();
+
               pairs.forEach(([a, b]) => {
                 let chosenInd = "";
                 let bestScore = Infinity;
-                for (const candInd of rotatedInds.filter(i => !usedInds.has(i))) {
+                for (const candInd of dayInds.filter(i => !usedInds.has(i))) {
                   const score = (nipIndHistory[a][candInd] || 0) + (nipIndHistory[b][candInd] || 0);
                   if (score < bestScore) {
                     bestScore = score;
@@ -818,6 +822,11 @@
       render();
     }
 
+    function ordenarInds(byInd) {
+      const orden = ["7-40", "7-50", "Malva 50", "7-51", "7-52", "7-53"];
+      return Object.entries(byInd).sort((x, y) => orden.indexOf(x[0]) - orden.indexOf(y[0]));
+    }
+
     function openParteDeServicios() {
       const dayVal = Number(document.getElementById("daySummarySelect").value || 1);
       const selDate = fmtDate(state.year, state.month, dayVal);
@@ -847,8 +856,8 @@
 
       document.getElementById("partesModalSub").textContent = `${formatHumanDate(selDate)} · Ciclo ${cycle}`;
 
-      const binomiosHtml = Object.entries(byInd).length
-        ? Object.entries(byInd).map(([ind, members]) => `
+      const binomiosHtml = ordenarInds(byInd).length
+        ? ordenarInds(byInd).map(([ind, members]) => `
             <div style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; background:var(--panel-2);">
               <strong style="color:var(--accent);">${ind}:</strong> ${members.join(" · ")}
             </div>
@@ -876,8 +885,8 @@
           `PARTE DE SERVICIOS — ${formatHumanDate(selDate)} (${cycle})`,
           "",
           "BINOMIOS:",
-          ...(Object.entries(byInd).length
-            ? Object.entries(byInd).map(([k, v]) => `- ${k}: ${v.join(" / ")}`)
+          ...(ordenarInds(byInd).length
+            ? ordenarInds(byInd).map(([k, v]) => `- ${k}: ${v.join(" / ")}`)
             : ["- Sin binomios (Descanso)"]),
           "",
           `PICO: ${picos.join(", ") || "Ninguno"}`,
@@ -1115,7 +1124,7 @@
       summary.innerHTML = `
         <div class="card">
           <h2>Binomios — ${selDate}</h2>
-          ${Object.entries(byInd).map(([k, v]) => `<div><strong>${k}:</strong> ${v.join(" · ")}</div>`).join("") || "<div>Sin binomios (Descanso)</div>"}
+          ${ordenarInds(byInd).map(([k, v]) => `<div><strong>${k}:</strong> ${v.join(" · ")}</div>`).join("") || "<div>Sin binomios (Descanso)</div>"}
         </div>
         <div class="card">
           <h2>Picos, Retén y Novedades</h2>
