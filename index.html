@@ -518,7 +518,7 @@ const SERVICIOS_PLANIFICADOS=[
   {
     label:"Seguimiento conciertos",
     calle:"Calle Remor, 1 - Marina Real Juan Carlos I",
-    actuacion:"Vigilancia y regulación del tráfico por salida de asistentes a evento musical. Sin Novedad.."
+    actuacion:"Vigilancia y regulación del tráfico por salida de asistentes a evento musical. Sin Novedad."
   },
   {
     label:"Seguimiento Vehículos",
@@ -552,7 +552,7 @@ function fillServiciosPlanificados(){
   const sel=$('servPlanSel');
   if(!sel)return;
   sel.innerHTML='<option value="">-- Seleccionar servicio planificado --</option>'+
-    SERVICIOS_PLANIFICADOS.map((s,i)=>`<option value="${i}">${esc(s.label)} (${esc(s.calle)})</option>`).join('');
+    SERVICIOS_PLANIFICADOS.map((s,i)=>`<option value="${i}">${esc(s.calle)}</option>`).join('');
 }
 
 /* Capitalización automática para personas filiadas (nombre, apellidos, dirección, etc.) */
